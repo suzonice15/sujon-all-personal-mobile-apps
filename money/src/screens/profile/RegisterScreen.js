@@ -1,17 +1,48 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ToastAndroid, ActivityIndicator, KeyboardAvoidingView, ScrollView, Modal, FlatList } from 'react-native';
+import {
+  View, Text, TextInput, TouchableOpacity, StyleSheet,
+  ToastAndroid, ActivityIndicator, KeyboardAvoidingView, ScrollView, Modal, FlatList,
+} from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from 'react-native-paper';
 import { registerUser, getUserByDeviceId } from '../../db/auth';
 import { fetchDistricts } from '../../data/districts';
 import AdBanner from '../../components/ads/AdBanner';
 import useAdInterstitial from '../../components/ads/AdInterstitial';
+import { apps_title } from '../../config/url';
 
 const GENDERS = [
-  { label: 'পুরুষ', value: 'male' },
-  { label: 'মহিলা', value: 'female' },
-  { label: 'অন্যান্য', value: 'other' },
+  { label: 'পুরুষ', value: 'male', icon: 'man' },
+  { label: 'মহিলা', value: 'female', icon: 'woman' },
+  { label: 'অন্যান্য', value: 'other', icon: 'person' },
 ];
+
+function InputField({ label, icon, error, children, style }) {
+  const { colors } = useTheme();
+  const s = fieldStyles(colors);
+  return (
+    <View style={[s.wrap, style]}>
+      {label ? <Text style={s.label}>{label}</Text> : null}
+      <View style={[s.row, error && s.rowError]}>
+        {icon ? <MaterialIcons name={icon} size={20} color={error ? '#e53935' : colors.primary} style={s.icon} /> : null}
+        {children}
+      </View>
+    </View>
+  );
+}
+
+const fieldStyles = (colors) => StyleSheet.create({
+  wrap: { marginBottom: 12 },
+  label: { fontSize: 13, fontWeight: '600', color: colors.onSurface, opacity: 0.65, marginBottom: 6 },
+  row: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: colors.background,
+    borderRadius: 12, borderWidth: 1, borderColor: colors.onSurface + '15',
+    paddingHorizontal: 12, minHeight: 50,
+  },
+  rowError: { borderColor: '#e53935' },
+  icon: { marginRight: 10 },
+});
 
 export default function RegisterScreen({ navigation }) {
   const [name, setName] = useState('');
@@ -68,12 +99,11 @@ export default function RegisterScreen({ navigation }) {
     if (!name.trim()) newErrors.name = true;
     if (!email.trim()) newErrors.email = true;
     if (!phone.trim()) newErrors.phone = true;
-    if (!password.trim()) newErrors.password = true;
-    if (password.trim() && password.length < 6) newErrors.password = true;
+    if (!password.trim() || password.length < 6) newErrors.password = true;
     if (!districtId) newErrors.district = true;
     setErrors(newErrors);
     if (Object.keys(newErrors).length > 0) {
-      ToastAndroid.show('সব তথ্য পূরণ করুন', ToastAndroid.SHORT); return;
+      ToastAndroid.show('সব তথ্য সঠিকভাবে পূরণ করুন', ToastAndroid.SHORT); return;
     }
     setLoading(true);
     const res = await registerUser(name.trim(), email.trim(), password, phone.trim(), gender, districtId, address.trim(), referralCode.trim());
@@ -98,165 +128,252 @@ export default function RegisterScreen({ navigation }) {
 
   if (registered) {
     return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
-          <View style={s.iconBox}>
-            <MaterialIcons name="celebration" size={40} color={colors.primary} />
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior="padding">
+        <ScrollView contentContainerStyle={s.centerContent} keyboardShouldPersistTaps="handled">
+          <View style={s.successCircle}>
+            <MaterialIcons name="celebration" size={48} color="#16A34A" />
           </View>
-          <Text style={s.title}>নিবন্ধন সফল হয়েছে!</Text>
-          <Text style={s.subtitle}>স্বাগতম, {registered.name}</Text>
+          <Text style={s.successTitle}>নিবন্ধন সফল!</Text>
+          <Text style={s.successSub}>স্বাগতম, {registered.name} 🎉</Text>
 
           {registered.referral_code ? (
-            <View style={s.refCodeBox}>
-              <Text style={s.refCodeLabel}>আপনার রেফারেল কোড</Text>
-              <Text style={s.refCodeValue}>{registered.referral_code}</Text>
-              <Text style={s.refCodeHint}>এই কোড অন্যদের দিয়ে তারা নিবন্ধন করলে আপনি বোনাস পাবেন</Text>
+            <View style={s.refBox}>
+              <Text style={s.refLabel}>আপনার রেফারেল কোড</Text>
+              <Text style={s.refCode}>{registered.referral_code}</Text>
+              <Text style={s.refHint}>এই কোড শেয়ার করুন, বোনাস উপার্জন করুন</Text>
             </View>
           ) : null}
 
           <TouchableOpacity style={s.btn} onPress={() => navigation.replace('Dashboard')}>
-            <Text style={s.btnText}>ড্যাশবোর্ডে যান</Text>
+            <View style={s.btnInner}>
+              <MaterialIcons name="dashboard" size={20} color="#fff" />
+              <Text style={s.btnText}>ড্যাশবোর্ডে যান</Text>
+            </View>
           </TouchableOpacity>
         </ScrollView>
         <AdBanner />
-        </View>
       </KeyboardAvoidingView>
     );
   }
 
   if (existingUser) {
     return (
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <View style={{ flex: 1 }}>
-          <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
-          <View style={s.iconBox}>
-            <MaterialIcons name="check-circle" size={40} color={colors.primary} />
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior="padding">
+        <ScrollView contentContainerStyle={s.centerContent} keyboardShouldPersistTaps="handled">
+          <View style={[s.successCircle, { backgroundColor: colors.primary + '18' }]}>
+            <MaterialIcons name="verified-user" size={48} color={colors.primary} />
           </View>
-          <Text style={s.title}>আপনি ইতিমধ্যে নিবন্ধিত</Text>
-          <Text style={s.subtitle}>আপনার নিবন্ধিত তথ্য নিচে দেওয়া হলো</Text>
+          <Text style={s.successTitle}>ইতিমধ্যে নিবন্ধিত</Text>
+          <Text style={s.successSub}>আপনার তথ্য নিচে দেখানো হচ্ছে</Text>
 
-          <View style={[s.input, s.disabledInput]}>
-            <Text style={s.label}>নাম</Text>
-            <Text style={s.value}>{existingUser.name}</Text>
+          <View style={s.infoCard}>
+            {[
+              { label: 'নাম', value: existingUser.name, icon: 'person' },
+              { label: 'ইমেইল', value: existingUser.email, icon: 'email' },
+              { label: 'ফোন', value: existingUser.phone, icon: 'phone' },
+              { label: 'লিঙ্গ', value: GENDERS.find(g => g.value === existingUser.gender)?.label || existingUser.gender, icon: 'wc' },
+              { label: 'জেলা', value: selectedDistrict?.name || '–', icon: 'location-on' },
+              { label: 'ঠিকানা', value: existingUser.address || '–', icon: 'home' },
+              existingUser.referral_code ? { label: 'রেফারেল কোড', value: existingUser.referral_code, icon: 'card-giftcard' } : null,
+            ].filter(Boolean).map((row, i) => (
+              <View key={i} style={[s.infoRow, i > 0 && s.infoRowBorder]}>
+                <MaterialIcons name={row.icon} size={18} color={colors.primary} style={{ marginRight: 10, opacity: 0.8 }} />
+                <View>
+                  <Text style={s.infoLabel}>{row.label}</Text>
+                  <Text style={s.infoValue}>{row.value}</Text>
+                </View>
+              </View>
+            ))}
           </View>
-          <View style={[s.input, s.disabledInput]}>
-            <Text style={s.label}>ইমেইল</Text>
-            <Text style={s.value}>{existingUser.email}</Text>
-          </View>
-          <View style={[s.input, s.disabledInput]}>
-            <Text style={s.label}>WhatsApp/ফোন নম্বর</Text>
-            <Text style={s.value}>{existingUser.phone}</Text>
-          </View>
-          <View style={[s.input, s.disabledInput]}>
-            <Text style={s.label}>লিঙ্গ</Text>
-            <Text style={s.value}>{GENDERS.find(g => g.value === existingUser.gender)?.label || existingUser.gender}</Text>
-          </View>
-          <View style={[s.input, s.disabledInput]}>
-            <Text style={s.label}>জেলা</Text>
-            <Text style={s.value}>{selectedDistrict ? selectedDistrict.name : '–'}</Text>
-          </View>
-          <View style={[s.input, s.disabledInput]}>
-            <Text style={s.label}>ঠিকানা</Text>
-            <Text style={s.value}>{existingUser.address}</Text>
-          </View>
-          {existingUser.referral_code ? (
-            <View style={[s.input, s.disabledInput]}>
-              <Text style={s.label}>রেফারেল কোড</Text>
-              <Text style={s.value}>{existingUser.referral_code}</Text>
-            </View>
-          ) : null}
 
           <TouchableOpacity style={s.btn} onPress={() => navigation.replace('Dashboard')}>
-            <Text style={s.btnText}>ড্যাশবোর্ডে যান</Text>
+            <View style={s.btnInner}>
+              <MaterialIcons name="dashboard" size={20} color="#fff" />
+              <Text style={s.btnText}>ড্যাশবোর্ডে যান</Text>
+            </View>
           </TouchableOpacity>
         </ScrollView>
         <AdBanner />
-        </View>
       </KeyboardAvoidingView>
     );
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior="padding">
       <View style={{ flex: 1 }}>
-        <ScrollView contentContainerStyle={s.container} keyboardShouldPersistTaps="handled">
-        <View style={s.iconBox}>
-          <MaterialIcons name="person-add" size={40} color={colors.primary} />
-        </View>
-        <Text style={s.title}>নিবন্ধন করুন</Text>
+        <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
-        <TextInput style={[s.input, errors.name && s.inputError]} placeholder="আপনার নাম" placeholderTextColor={colors.onSurface + '66'} value={name} onChangeText={t => { setName(t); if (errors.name) setErrors(p => ({...p, name: !t.trim()})); }} />
-
-        <TextInput style={[s.input, errors.email && s.inputError]} placeholder="ইমেইল" placeholderTextColor={colors.onSurface + '66'}
-          value={email} onChangeText={t => { setEmail(t); if (errors.email) setErrors(p => ({...p, email: !t.trim()})); }} keyboardType="email-address" autoCapitalize="none" />
-
-        <TextInput style={[s.input, errors.phone && s.inputError]} placeholder="WhatsApp/ফোন নম্বর" placeholderTextColor={colors.onSurface + '66'}
-          value={phone} onChangeText={t => { setPhone(t); if (errors.phone) setErrors(p => ({...p, phone: !t.trim()})); }} keyboardType="phone-pad" />
-
-        <View style={s.genderRow}>
-          {GENDERS.map((g) => (
-            <TouchableOpacity key={g.value} style={[s.genderBtn, gender === g.value && s.genderActive]}
-              onPress={() => setGender(g.value)}>
-              <MaterialIcons name={gender === g.value ? 'radio-button-checked' : 'radio-button-unchecked'} size={16} color={gender === g.value ? colors.primary : colors.onSurface} />
-              <Text style={[s.genderText, gender === g.value && s.genderTextActive]}>{g.label}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <TouchableOpacity style={[s.input, errors.district && s.inputError]} onPress={() => setShowDistricts(true)} activeOpacity={0.7} >
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text style={{ color: selectedDistrict ? colors.onSurface : colors.onSurface + '66', fontSize: 15 }}>
-              {selectedDistrict ? selectedDistrict.name : 'জেলা নির্বাচন করুন'}
-            </Text>
-            <MaterialIcons name="arrow-drop-down" size={22} color={colors.onSurface + '66'} />
+          {/* Header */}
+          <View style={s.header}>
+            <View style={s.avatarCircle}>
+              <MaterialIcons name="person-add" size={48} color={colors.primary} />
+            </View>
+            <Text style={s.appName}>{apps_title}</Text>
+            <Text style={s.welcome}>নতুন অ্যাকাউন্ট তৈরি করুন</Text>
           </View>
-        </TouchableOpacity>
 
-        <TextInput style={s.input} placeholder="ঠিকানা" placeholderTextColor={colors.onSurface + '66'}
-          value={address} onChangeText={setAddress} />
+          {/* Form Card */}
+          <View style={s.card}>
+            <Text style={s.cardTitle}>নিবন্ধন ফর্ম</Text>
 
-        <TextInput style={s.input} placeholder="রেফারেল কোড (যদি থাকে)"
-          placeholderTextColor={colors.onSurface + '66'} value={referralCode} onChangeText={setReferralCode} autoCapitalize="characters" />
+            <InputField label="পূর্ণ নাম" icon="person" error={errors.name}>
+              <TextInput
+                style={s.textInput}
+                placeholder="আপনার নাম লিখুন"
+                placeholderTextColor={colors.onSurface + '55'}
+                value={name}
+                onChangeText={t => { setName(t); if (errors.name) setErrors(p => ({ ...p, name: !t.trim() })); }}
+              />
+            </InputField>
 
-        <View style={s.passRow}>
-          <TextInput style={[s.input, { flex: 1, marginBottom: 0 }, errors.password && s.inputError]} placeholder="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)"
-            placeholderTextColor={colors.onSurface + '66'} value={password} onChangeText={t => { setPassword(t); if (errors.password) setErrors(p => ({...p, password: !t.trim() || t.length < 6})); }} secureTextEntry={!showPass} />
-          <TouchableOpacity style={s.eyeBtn} onPress={() => setShowPass(p => !p)}>
-            <MaterialIcons name={showPass ? 'visibility-off' : 'visibility'} size={20} color={colors.onSurface} style={{ opacity: 0.4 }} />
-          </TouchableOpacity>
-        </View>
+            <InputField label="ইমেইল" icon="email" error={errors.email}>
+              <TextInput
+                style={s.textInput}
+                placeholder="আপনার ইমেইল লিখুন"
+                placeholderTextColor={colors.onSurface + '55'}
+                value={email}
+                onChangeText={t => { setEmail(t); if (errors.email) setErrors(p => ({ ...p, email: !t.trim() })); }}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </InputField>
 
-        <TouchableOpacity style={s.btn} onPress={handleRegister} disabled={loading}>
-          {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.btnText}>নিবন্ধন করুন</Text>}
-        </TouchableOpacity>
+            <InputField label="WhatsApp/ফোন নম্বর" icon="phone" error={errors.phone}>
+              <TextInput
+                style={s.textInput}
+                placeholder="01XXXXXXXXX"
+                placeholderTextColor={colors.onSurface + '55'}
+                value={phone}
+                onChangeText={t => { setPhone(t); if (errors.phone) setErrors(p => ({ ...p, phone: !t.trim() })); }}
+                keyboardType="phone-pad"
+              />
+            </InputField>
 
-        <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-          <Text style={s.link}>আগেই অ্যাকাউন্ট আছে? <Text style={s.linkBold}>লগইন করুন</Text></Text>
-        </TouchableOpacity>
+            {/* Gender */}
+            <Text style={s.sectionLabel}>লিঙ্গ</Text>
+            <View style={s.genderRow}>
+              {GENDERS.map((g) => (
+                <TouchableOpacity
+                  key={g.value}
+                  style={[s.genderBtn, gender === g.value && s.genderActive]}
+                  onPress={() => setGender(g.value)}
+                  activeOpacity={0.75}
+                >
+                  <MaterialIcons name={g.icon} size={20} color={gender === g.value ? colors.primary : colors.onSurface} style={{ opacity: gender === g.value ? 1 : 0.4 }} />
+                  <Text style={[s.genderText, gender === g.value && s.genderTextActive]}>{g.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* District */}
+            <Text style={s.sectionLabel}>জেলা</Text>
+            <TouchableOpacity
+              style={[s.districtBtn, errors.district && s.districtBtnError]}
+              onPress={() => setShowDistricts(true)}
+              activeOpacity={0.7}
+            >
+              <MaterialIcons name="location-on" size={20} color={errors.district ? '#e53935' : colors.primary} style={{ marginRight: 10 }} />
+              <Text style={[s.districtText, !selectedDistrict && s.districtPlaceholder]}>
+                {selectedDistrict ? selectedDistrict.name : 'জেলা নির্বাচন করুন'}
+              </Text>
+              <MaterialIcons name="keyboard-arrow-down" size={22} color={colors.onSurface + '66'} />
+            </TouchableOpacity>
+
+            <InputField label="ঠিকানা (ঐচ্ছিক)" icon="home">
+              <TextInput
+                style={s.textInput}
+                placeholder="আপনার বিস্তারিত ঠিকানা"
+                placeholderTextColor={colors.onSurface + '55'}
+                value={address}
+                onChangeText={setAddress}
+              />
+            </InputField>
+
+            <InputField label="রেফারেল কোড (ঐচ্ছিক)" icon="card-giftcard">
+              <TextInput
+                style={s.textInput}
+                placeholder="বন্ধুর রেফারেল কোড"
+                placeholderTextColor={colors.onSurface + '55'}
+                value={referralCode}
+                onChangeText={setReferralCode}
+                autoCapitalize="characters"
+              />
+            </InputField>
+
+            <InputField label="পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)" icon="lock" error={errors.password}>
+              <TextInput
+                style={[s.textInput, { flex: 1 }]}
+                placeholder="নিরাপদ পাসওয়ার্ড দিন"
+                placeholderTextColor={colors.onSurface + '55'}
+                value={password}
+                onChangeText={t => { setPassword(t); if (errors.password) setErrors(p => ({ ...p, password: !t.trim() || t.length < 6 })); }}
+                secureTextEntry={!showPass}
+              />
+              <TouchableOpacity onPress={() => setShowPass(p => !p)} style={{ paddingLeft: 8 }}>
+                <MaterialIcons name={showPass ? 'visibility-off' : 'visibility'} size={20} color={colors.onSurface + '66'} />
+              </TouchableOpacity>
+            </InputField>
+
+            <TouchableOpacity style={[s.btn, { marginTop: 8 }]} onPress={handleRegister} disabled={loading} activeOpacity={0.85}>
+              {loading
+                ? <ActivityIndicator color="#fff" />
+                : (
+                  <View style={s.btnInner}>
+                    <MaterialIcons name="how-to-reg" size={20} color="#fff" />
+                    <Text style={s.btnText}>নিবন্ধন করুন</Text>
+                  </View>
+                )}
+            </TouchableOpacity>
+          </View>
+
+          {/* Footer */}
+          <View style={s.footer}>
+            <Text style={s.footerText}>আগেই অ্যাকাউন্ট আছে? </Text>
+            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+              <Text style={s.footerLink}>লগইন করুন</Text>
+            </TouchableOpacity>
+          </View>
+
         </ScrollView>
         <AdBanner />
       </View>
 
+      {/* District Modal */}
       <Modal visible={showDistricts} transparent animationType="slide" onRequestClose={() => setShowDistricts(false)} onShow={() => setDistrictSearch('')}>
         <View style={s.modalOverlay}>
-          <View style={s.modalContent}>
+          <View style={s.modalSheet}>
+            <View style={s.modalHandle} />
             <View style={s.modalHeader}>
               <Text style={s.modalTitle}>জেলা নির্বাচন করুন</Text>
-              <TouchableOpacity onPress={() => setShowDistricts(false)}>
-                <MaterialIcons name="close" size={24} color={colors.onSurface} />
+              <TouchableOpacity onPress={() => setShowDistricts(false)} style={s.modalClose}>
+                <MaterialIcons name="close" size={22} color={colors.onSurface} />
               </TouchableOpacity>
             </View>
-            <TextInput style={s.searchInput} placeholder="জেলা খুঁজুন..." placeholderTextColor={colors.onSurface + '66'}
-              value={districtSearch} onChangeText={setDistrictSearch} autoCapitalize="none" autoCorrect={false} />
+            <View style={s.searchRow}>
+              <MaterialIcons name="search" size={20} color={colors.onSurface + '66'} style={{ marginRight: 8 }} />
+              <TextInput
+                style={s.searchInput}
+                placeholder="জেলা খুঁজুন..."
+                placeholderTextColor={colors.onSurface + '55'}
+                value={districtSearch}
+                onChangeText={setDistrictSearch}
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+            </View>
             <FlatList
               data={filteredDistricts}
               keyExtractor={(item) => String(item.data_id)}
               keyboardShouldPersistTaps="handled"
               renderItem={({ item }) => (
-                <TouchableOpacity style={s.modalItem} onPress={() => { setDistrictId(item.data_id); setShowDistricts(false); }}>
-                  <Text style={s.modalItemText}>{item.name} {item.name_en ? `(${item.name_en})` : ''}</Text>
-                  {item.data_id === districtId && <MaterialIcons name="check" size={20} color={colors.primary} />}
+                <TouchableOpacity
+                  style={[s.modalItem, item.data_id === districtId && s.modalItemActive]}
+                  onPress={() => { setDistrictId(item.data_id); setShowDistricts(false); setErrors(p => ({ ...p, district: false })); }}
+                >
+                  <Text style={[s.modalItemText, item.data_id === districtId && s.modalItemTextActive]}>
+                    {item.name}{item.name_en ? ` (${item.name_en})` : ''}
+                  </Text>
+                  {item.data_id === districtId && <MaterialIcons name="check-circle" size={20} color={colors.primary} />}
                 </TouchableOpacity>
               )}
             />
@@ -268,45 +385,105 @@ export default function RegisterScreen({ navigation }) {
 }
 
 const styles = (colors) => StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: colors.background, padding: 20, paddingTop: 24 },
-  iconBox: { alignItems: 'center', marginBottom: 6 },
-  title: { fontSize: 20, fontWeight: 'bold', color: colors.onSurface, textAlign: 'center', marginBottom: 20 },
-  subtitle: { fontSize: 14, color: colors.onSurface, textAlign: 'center', marginBottom: 24, opacity: 0.6 },
-  disabledInput: { backgroundColor: colors.surface + '80', opacity: 0.9, paddingVertical: 10 },
-  refCodeBox: {
-    backgroundColor: '#F0FDF4', borderRadius: 12, padding: 20,
-    borderWidth: 1, borderColor: '#86EFAC', alignItems: 'center', marginBottom: 20,
+  scroll: { flexGrow: 1, padding: 20, paddingTop: 30 },
+  centerContent: { flexGrow: 1, padding: 20, paddingTop: 40 },
+
+  header: { alignItems: 'center', marginBottom: 24 },
+  avatarCircle: {
+    width: 88, height: 88, borderRadius: 44,
+    backgroundColor: colors.primary + '15',
+    alignItems: 'center', justifyContent: 'center',
+    marginBottom: 12,
   },
-  refCodeLabel: { fontSize: 13, color: '#166534', marginBottom: 8 },
-  refCodeValue: { fontSize: 28, fontWeight: 'bold', color: '#16A34A', letterSpacing: 2 },
-  refCodeHint: { fontSize: 12, color: '#166534', marginTop: 8, textAlign: 'center', opacity: 0.7 },
-  label: { fontSize: 12, color: colors.onSurface, opacity: 0.5, marginBottom: 4 },
-  value: { fontSize: 15, color: colors.onSurface, fontWeight: '500' },
-  input: {
-    borderWidth: 1, borderColor: colors.surface, borderRadius: 10,
-    padding: 12, fontSize: 14, color: colors.onSurface, backgroundColor: colors.surface, marginBottom: 10,
+  appName: { fontSize: 20, fontWeight: '800', color: colors.primary, marginBottom: 4 },
+  welcome: { fontSize: 13, color: colors.onSurface, opacity: 0.55 },
+
+  card: {
+    backgroundColor: colors.surface, borderRadius: 20, padding: 20, marginBottom: 16,
+    elevation: 2, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
-  inputError: { borderColor: '#e53935', borderWidth: 1 },
-  genderRow: { flexDirection: 'row', marginBottom: 10, marginHorizontal: -3 },
+  cardTitle: { fontSize: 18, fontWeight: '700', color: colors.onSurface, marginBottom: 20 },
+
+  textInput: { flex: 1, fontSize: 14, color: colors.onSurface, paddingVertical: 10 },
+
+  sectionLabel: { fontSize: 13, fontWeight: '600', color: colors.onSurface, opacity: 0.65, marginBottom: 8 },
+
+  genderRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   genderBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flex: 1,
-    borderWidth: 1, borderColor: colors.surface, borderRadius: 10,
-    paddingVertical: 10, paddingHorizontal: 6, backgroundColor: colors.surface, marginHorizontal: 3,
+    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 6, paddingVertical: 10, borderRadius: 12,
+    backgroundColor: colors.background, borderWidth: 1, borderColor: colors.onSurface + '15',
   },
-  genderActive: { borderColor: colors.primary },
-  genderText: { fontSize: 13, color: colors.onSurface, opacity: 0.6, marginLeft: 4 },
-  genderTextActive: { color: colors.primary, fontWeight: 'bold', opacity: 1 },
-  passRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 10 },
-  eyeBtn: { position: 'absolute', right: 12 },
-  btn: { backgroundColor: colors.primary, borderRadius: 10, padding: 14, alignItems: 'center', marginTop: 14, marginBottom: 14 },
-  btnText: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
-  link: { textAlign: 'center', color: colors.onSurface, opacity: 0.6, fontSize: 13 },
-  linkBold: { color: colors.primary, fontWeight: 'bold', opacity: 1 },
-  searchInput: { borderWidth: 1, borderColor: colors.surface, borderRadius: 10, padding: 12, fontSize: 14, color: colors.onSurface, backgroundColor: colors.surface, margin: 12, marginBottom: 4 },
+  genderActive: { borderColor: colors.primary, backgroundColor: colors.primary + '12' },
+  genderText: { fontSize: 13, color: colors.onSurface, opacity: 0.5 },
+  genderTextActive: { color: colors.primary, fontWeight: '700', opacity: 1 },
+
+  districtBtn: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: colors.background,
+    borderRadius: 12, borderWidth: 1, borderColor: colors.onSurface + '15',
+    paddingHorizontal: 12, minHeight: 50, marginBottom: 12,
+  },
+  districtBtnError: { borderColor: '#e53935' },
+  districtText: { flex: 1, fontSize: 14, color: colors.onSurface },
+  districtPlaceholder: { color: colors.onSurface + '55' },
+
+  btn: { backgroundColor: colors.primary, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
+  btnInner: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
+  footerText: { fontSize: 14, color: colors.onSurface, opacity: 0.6 },
+  footerLink: { fontSize: 14, color: colors.primary, fontWeight: '700' },
+
+  // Success / existing user
+  successCircle: {
+    width: 96, height: 96, borderRadius: 48,
+    backgroundColor: '#F0FDF4', alignItems: 'center', justifyContent: 'center',
+    alignSelf: 'center', marginBottom: 16,
+  },
+  successTitle: { fontSize: 22, fontWeight: '800', color: colors.onSurface, textAlign: 'center', marginBottom: 6 },
+  successSub: { fontSize: 14, color: colors.onSurface, opacity: 0.6, textAlign: 'center', marginBottom: 24 },
+
+  refBox: {
+    backgroundColor: '#F0FDF4', borderRadius: 16, padding: 20,
+    borderWidth: 1, borderColor: '#86EFAC', alignItems: 'center', marginBottom: 24,
+  },
+  refLabel: { fontSize: 13, color: '#166534', marginBottom: 8 },
+  refCode: { fontSize: 28, fontWeight: '800', color: '#16A34A', letterSpacing: 3 },
+  refHint: { fontSize: 12, color: '#166534', marginTop: 8, textAlign: 'center', opacity: 0.75 },
+
+  infoCard: {
+    backgroundColor: colors.surface, borderRadius: 16, marginBottom: 24,
+    overflow: 'hidden',
+  },
+  infoRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16 },
+  infoRowBorder: { borderTopWidth: 1, borderTopColor: colors.onSurface + '10' },
+  infoLabel: { fontSize: 11, color: colors.onSurface, opacity: 0.5, marginBottom: 2 },
+  infoValue: { fontSize: 14, color: colors.onSurface, fontWeight: '600' },
+
+  // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  modalContent: { backgroundColor: colors.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '60%', paddingBottom: 30 },
-  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: colors.surface },
-  modalTitle: { fontSize: 18, fontWeight: 'bold', color: colors.onSurface },
-  modalItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 16, borderBottomWidth: 0.5, borderBottomColor: colors.onSurface + '15' },
+  modalSheet: {
+    backgroundColor: colors.background, borderTopLeftRadius: 24, borderTopRightRadius: 24,
+    maxHeight: '65%', paddingBottom: 30,
+  },
+  modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.onSurface + '30', alignSelf: 'center', marginTop: 10 },
+  modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 14 },
+  modalTitle: { fontSize: 17, fontWeight: '700', color: colors.onSurface },
+  modalClose: { width: 32, height: 32, borderRadius: 16, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  searchRow: {
+    flexDirection: 'row', alignItems: 'center',
+    backgroundColor: colors.surface, borderRadius: 12,
+    paddingHorizontal: 14, marginHorizontal: 16, marginBottom: 8, minHeight: 46,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: colors.onSurface, paddingVertical: 8 },
+  modalItem: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    paddingVertical: 13, paddingHorizontal: 20,
+    borderBottomWidth: 0.5, borderBottomColor: colors.onSurface + '12',
+  },
+  modalItemActive: { backgroundColor: colors.primary + '10' },
   modalItemText: { fontSize: 15, color: colors.onSurface },
+  modalItemTextActive: { color: colors.primary, fontWeight: '700' },
 });

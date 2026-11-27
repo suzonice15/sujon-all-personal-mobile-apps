@@ -13,6 +13,7 @@ let lastNativeLoadAt = 0;
 
 export default function AdNative({ style }) {
   const [nativeAd, setNativeAd] = useState(null);
+  const [failed, setFailed] = useState(false);
   const adRef = useRef(null);
 
   useEffect(() => {
@@ -22,11 +23,14 @@ export default function AdNative({ style }) {
     lastNativeLoadAt = now;
     (async () => {
       try {
-        const ad = await NativeAd.createForAdRequest(AD_UNIT_ID_NATIVE);
+        const ad = await NativeAd.createForAdRequest(AD_UNIT_ID_NATIVE, {
+          requestNonPersonalizedAdsOnly: false,
+        });
         adRef.current = ad;
         setNativeAd(ad);
       } catch (e) {
-        console.log('NativeAd load failed:', e);
+        console.log('NativeAd load failed:', e?.message || e);
+        setFailed(true);
       }
     })();
     return () => {
@@ -34,7 +38,7 @@ export default function AdNative({ style }) {
     };
   }, []);
 
-  if (!ADMOB_ENABLED || !nativeAd) return null;
+  if (!ADMOB_ENABLED || !nativeAd || failed) return null;
 
   return (
     <NativeAdView style={[s.container, style]} nativeAd={nativeAd}>

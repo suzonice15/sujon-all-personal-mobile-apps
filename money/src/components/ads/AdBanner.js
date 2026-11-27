@@ -8,7 +8,8 @@ export default function AdBanner({ size = BannerAdSize.BANNER, style }) {
   const [failed, setFailed] = useState(false);
   const [adKey, setAdKey] = useState(0);
 
-  const handleError = useCallback(() => {
+  const handleError = useCallback((error) => {
+    console.log('Banner ad failed:', error?.message || error);
     setFailed(true);
     setTimeout(() => { setFailed(false); setAdKey(k => k + 1); }, 30000);
   }, []);

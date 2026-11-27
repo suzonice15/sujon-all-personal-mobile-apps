@@ -15,8 +15,21 @@ plugins {
     id("com.facebook.react.settings")
 }
 
-reactSettings {
-    autolinkLibrariesFromCommand()
+// Manually link RN libraries from pre-generated config (avoids scanning locked build dirs)
+import groovy.json.JsonSlurper
+def autolinkSource = new File(rootDir, '../autolinking.json')
+// The React Gradle plugin reads this copy; recreate it so a clean can't break the build
+def autolinkCopy = new File(rootDir, 'build/generated/autolinking/autolinking.json')
+autolinkCopy.parentFile.mkdirs()
+autolinkCopy.text = autolinkSource.text
+def autolinkJson = new JsonSlurper().parse(autolinkSource)
+autolinkJson.dependencies?.each { pkgName, dep ->
+    def android = dep?.platforms?.android
+    if (android?.sourceDir && android?.isPureCxxDependency != true) {
+        def nameCleansed = pkgName.replaceAll(/[~*!'()]+/, '_').replaceAll(/^@([\w-.]+)\//, '$1_')
+        include(":${nameCleansed}")
+        project(":${nameCleansed}").projectDir = new File(android.sourceDir as String)
+    }
 }
 
 dependencyResolutionManagement {

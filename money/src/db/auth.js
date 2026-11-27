@@ -23,8 +23,8 @@ export const registerUser = async (name, email, password, phone, gender = 'male'
   }
 
   await db.executeSql(
-    'INSERT INTO users (name, email, password, phone, gender, district_id, address, device_id, referral_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    [name, email, password, phone, gender, districtId, address, deviceId, referralCode]
+    'INSERT INTO users (name, email, password, phone, gender, district_id, address, device_id, referral_code, server_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    [name, email, password, phone, gender, districtId, address, deviceId, referralCode, apiRes.user?.id || 0]
   );
   const [res] = await db.executeSql('SELECT * FROM users WHERE email = ?', [email]);
   const user = res.rows.item(0);
@@ -120,7 +120,17 @@ export const getLoggedInUser = async () => {
   return res.rows.item(0);
 };
 
-export const updateUser = async (userId, name, newPassword, phone, address, gender, districtId = 0,email=null) => {
+// Server user id and login token of the logged-in user; both are null when logged out
+export const getServerSession = async () => {
+  const user = await getLoggedInUser();
+  if (!user?.server_id) return { userId: null, token: null };
+
+  const db = await getDB();
+  const [res] = await db.executeSql('SELECT auth_token FROM settings WHERE id = 1');
+  return { userId: user.server_id, token: res.rows.item(0)?.auth_token || null };
+};
+
+export const updateUser = async(userId, name, newPassword, phone, address, gender, districtId = 0,email=null) => {
   const db = await getDB();
   const deviceId = await getDeviceId();
 

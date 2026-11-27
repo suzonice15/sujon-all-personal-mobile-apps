@@ -37,26 +37,23 @@ const filterQuestions = (type, data, category) => QUIZ_QUESTIONS.filter((questio
     return question.sub_category === data && (!category || question.category === category);
 });
 
-// Study mode: questions in their original order with the correct answer, no shuffling
-export const getQuizeStudyData = async (type, data, category) => filterQuestions(type, data, category);
+// The source data keeps the correct answer first, so options must be shuffled before showing them
+export const shuffleOptions = (question) => {
+    const [option_a, option_b, option_c, option_d] = shuffle([
+        question.option_a,
+        question.option_b,
+        question.option_c,
+        question.option_d,
+    ]);
+    return { ...question, option_a, option_b, option_c, option_d };
+};
+
+// Study mode: questions in their original order, options shuffled
+export const getQuizeStudyData = async (type, data, category) => filterQuestions(type, data, category).map(shuffleOptions);
 
 // limit > 0 picks that many random questions (used by the mixed skill test)
 export const getQuizeData = async (type, data, category, limit = 0) => {
     let questions = filterQuestions(type, data, category);
     if (limit > 0) questions = shuffle(questions).slice(0, limit);
-    return questions.map((question) => {
-        const options = shuffle([
-            question.option_a,
-            question.option_b,
-            question.option_c,
-            question.option_d,
-        ]);
-        return {
-            ...question,
-            option_a: options[0],
-            option_b: options[1],
-            option_c: options[2],
-            option_d: options[3],
-        };
-    });
+    return questions.map(shuffleOptions);
 };

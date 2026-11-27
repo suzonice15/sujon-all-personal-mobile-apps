@@ -1,6 +1,6 @@
 import { useEffect, useRef, useCallback } from 'react';
 import { useInterstitialAd } from 'react-native-google-mobile-ads';
-import { ADMOB_ENABLED, AD_UNIT_ID_INTERSTITIAL } from '../../config/url';
+import { ADMOB_ENABLED, AD_UNIT_ID_INTERSTITIAL, AD_INTERSTITIAL_COOLDOWN } from '../../config/url';
 import { getInterstitialCooldown } from '../../db/settings';
 
 let globalLastShown = 0;
@@ -8,7 +8,7 @@ let globalLastShown = 0;
 export default function useAdInterstitial() {
   const pendingShow = useRef(false);
   const timerRef = useRef(null);
-  const cooldownRef = useRef(600000);
+  const cooldownRef = useRef(AD_INTERSTITIAL_COOLDOWN);
 
   useEffect(() => {
     getInterstitialCooldown().then(ms => { cooldownRef.current = ms; });

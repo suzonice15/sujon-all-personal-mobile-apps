@@ -14,6 +14,17 @@ import DonationScreen from '../screens/settings/DonationScreen';
 import PrivacyScreen from '../screens/settings/PrivacyScreen';
 import FeedbackScreen from '../screens/settings/FeedbackScreen';
 import AdEarnScreen from '../screens/income/AdEarnScreen';
+import AdsMenuScreen from '../screens/income/AdsMenuScreen';
+import CompetitionMenuScreen from '../screens/competition/CompetitionMenuScreen';
+import QuizCompetitionScreen from '../screens/competition/QuizCompetitionScreen';
+import QuizCompetitionPlayScreen from '../screens/competition/QuizCompetitionPlayScreen';
+import QuizCompetitionResultScreen from '../screens/competition/QuizCompetitionResultScreen';
+import ProductCompetitionScreen from '../screens/competition/ProductCompetitionScreen';
+import QuizLeaderboardScreen from '../screens/competition/QuizLeaderboardScreen';
+import QuizHistoryScreen from '../screens/competition/QuizHistoryScreen';
+import ProductLeaderboardScreen from '../screens/competition/ProductLeaderboardScreen';
+import ProductHistoryScreen from '../screens/competition/ProductHistoryScreen';
+import QuizDayDetailScreen from '../screens/competition/QuizDayDetailScreen';
 import DailyCoinScreen from '../screens/income/DailyCoinScreen';
 import ClaimScreen from '../screens/income/ClaimScreen';
 import SettingsScreen from '../screens/settings/SettingsScreen';
@@ -38,6 +49,17 @@ export default function HomeStack() {
       <Stack.Screen name="Feedback" component={FeedbackScreen} options={{ title: 'মতামত দিন' }} />
       <Stack.Screen name="SettingInfo" component={SettingsScreen} options={{ title: 'সেটিংস' }} />
       <Stack.Screen name="ContactUs" component={ContactUsScreen} options={{ title: 'যোগাযোগ করুন' }} />
+      <Stack.Screen name="AdsMenu" component={AdsMenuScreen} options={{ title: 'বিজ্ঞাপন থেকে আয়' }} />
+      <Stack.Screen name="Competition" component={CompetitionMenuScreen} options={{ title: 'প্রতিযোগিতা' }} />
+      <Stack.Screen name="QuizCompetition" component={QuizCompetitionScreen} options={{ title: 'কুইজ প্রতিযোগিতা' }} />
+      <Stack.Screen name="QuizCompetitionPlay" component={QuizCompetitionPlayScreen} options={{ title: 'প্রতিযোগিতা চলছে', gestureEnabled: false }} />
+      <Stack.Screen name="QuizCompetitionResult" component={QuizCompetitionResultScreen} options={{ title: 'আমার ফলাফল' }} />
+      <Stack.Screen name="QuizLeaderboard" component={QuizLeaderboardScreen} options={{ title: 'সবার র‍্যাঙ্কিং' }} />
+      <Stack.Screen name="QuizDayDetail" component={QuizDayDetailScreen} options={{ title: 'আমার উত্তর' }} />
+      <Stack.Screen name="ProductLeaderboard" component={ProductLeaderboardScreen} options={{ title: 'সবার র‍্যাঙ্কিং' }} />
+      <Stack.Screen name="ProductHistory" component={ProductHistoryScreen} options={{ title: 'আগের প্রতিযোগিতার ফলাফল' }} />
+      <Stack.Screen name="QuizHistory" component={QuizHistoryScreen} options={{ title: 'আগের প্রতিযোগিতার ফলাফল' }} />
+      <Stack.Screen name="ProductCompetition"component={ProductCompetitionScreen} options={{ title: 'পণ্য বিক্রির প্রতিযোগিতা' }} />
       <Stack.Screen name="AdEarn" component={AdEarnScreen} options={{ title: 'বিজ্ঞাপন দেখে কয়েন সংগ্রহ করুন' }} />
       <Stack.Screen name="DailyCoin" component={DailyCoinScreen} options={{ title: 'দৈনিক কয়েন সংগ্রহ করুন' }} />
       <Stack.Screen name="Claim" component={ClaimScreen} options={{ title: 'অর্জিত কয়েন গ্রহণ করুন' }} />

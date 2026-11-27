@@ -1,10 +1,10 @@
 export const api_url='https://education.tablighshop.com/api';
-// export const api_url='http:// 192.168.0.122:7070/api';
+// export const api_url='http://192.168.68.110:8000/api';
 
 
 // start prophet apps configuaration 
 
-export const apps_slug='profet';
+export const apps_slug='money-income-bd';
 export const published_app_slug='com.money';
 export const app_version='6.0.0';
 export const lastUpdate = '৩ জুলাই ২০২৬'; 
@@ -41,8 +41,8 @@ export const AD_NATIVE_COOLDOWN = 300000;
 export const developer_id='8499372884242273199';
 export const email='suzonice15@gmail.com';
 export const SOCIAL_LINKS = [
-  { key: 'facebookPage', label: 'Facebook Page', icon: 'facebook-f', iconSet: 'brand', color: '#1877F2', url: 'https://www.facebook.com/' },
-  { key: 'facebookGroup', label: 'Facebook Group', icon: 'groups', color: '#1877F2', url: 'https://www.facebook.com/groups/' },
+  { key: 'facebookPage', label: 'Facebook Page', icon: 'facebook', iconSet: 'brand', color: '#1877F2', url: 'https://www.facebook.com/' },
+  { key: 'facebookGroup', label: 'Facebook Group', icon: 'group', color: '#0084FF', url: 'https://www.facebook.com/groups/' },
   { key: 'youtube', label: 'YouTube', icon: 'youtube', iconSet: 'brand', color: '#FF0000', url: 'https://www.youtube.com/' },
   { key: 'whatsappGroup', label: 'WhatsApp Group', icon: 'whatsapp', iconSet: 'brand', color: '#25D366', url: 'https://www.whatsapp.com/' },
 ];

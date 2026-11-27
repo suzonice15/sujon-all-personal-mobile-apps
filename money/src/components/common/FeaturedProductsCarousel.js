@@ -19,7 +19,7 @@ export default function FeaturedProductsCarousel({ navigation }) {
 
   return (
     <View style={s.section}>
-      <View style={s.header}>
+      {/* <View style={s.header}>
         <View>
           <Text style={s.title}>নতুন পণ্য</Text>
           <Text style={s.subtitle}>পছন্দের পণ্যটি দেখে নিন</Text>
@@ -33,7 +33,7 @@ export default function FeaturedProductsCarousel({ navigation }) {
           <Text style={s.viewAllText}>সব দেখুন</Text>
           <MaterialIcons name="arrow-forward" size={16} color={colors.primary} />
         </TouchableOpacity>
-      </View>
+      </View> */}
 
       <FlatList
         horizontal
@@ -54,14 +54,11 @@ export default function FeaturedProductsCarousel({ navigation }) {
                 style={s.image}
                 resizeMode="cover"
               />
-              <View style={s.imageBadge}>
-                <MaterialIcons name="star" size={12} color="#F59E0B" />
-                <Text style={s.rating}>{item.rating.toFixed(1)}</Text>
-              </View>
+            
             </View>
             <View style={s.details}>
               <Text numberOfLines={1} style={s.productName}>{item.title}</Text>
-              <Text style={s.seller}>{item.seller}</Text>
+              
               <View style={s.priceRow}>
                 <Text style={s.price}>৳{item.price}</Text>
                 <View style={s.coinPrice}>
@@ -124,7 +121,7 @@ const styles = (colors) => StyleSheet.create({
     overflow: 'hidden',
   },
   imageWrap: {
-    height: 118,
+    height: 176,
     position: 'relative',
   },
   image: {

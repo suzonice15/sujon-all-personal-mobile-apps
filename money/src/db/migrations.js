@@ -81,6 +81,19 @@ const migrations = [
       await db.executeSql('UPDATE settings SET interstitial_cooldown = 600000 WHERE id = 1');
     },
   },
+  {
+    name: 'create_competition_quiz_submissions',
+    sql: `
+      CREATE TABLE IF NOT EXISTS competition_quiz_submissions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        date TEXT NOT NULL UNIQUE,
+        score INTEGER NOT NULL DEFAULT 0,
+        total INTEGER NOT NULL DEFAULT 50,
+        answers_json TEXT NOT NULL DEFAULT '[]',
+        submitted_at TEXT DEFAULT (datetime('now','localtime'))
+      );
+    `,
+  },
 ];
 
 export const runMigrations = async () => {

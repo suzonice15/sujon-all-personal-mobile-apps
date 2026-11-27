@@ -13,7 +13,7 @@ import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { SOCIAL_LINKS } from '../../config/url';
 
-function SocialTile({ item, colors, styles }) {
+function SocialTile({ item, styles }) {
   const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -48,19 +48,15 @@ function SocialTile({ item, colors, styles }) {
       <Animated.View
         style={[
           styles.iconBox,
-          { backgroundColor: `${item.color}18`, transform: [{ scale: pulse }] },
+          { backgroundColor: item.color, transform: [{ scale: pulse }] },
         ]}
       >
         {item.iconSet === 'brand' ? (
-          <FontAwesome5 name={item.icon} size={22} color={item.color} brand />
+          <FontAwesome5 name={item.icon} size={22} color="#fff" brand />
         ) : (
-          <MaterialIcons name={item.icon} size={24} color={item.color} />
+          <MaterialIcons name={item.icon} size={24} color="#fff" />
         )}
       </Animated.View>
-      <Text numberOfLines={2} style={[styles.label, { color: colors.onSurface }]}>
-        {item.label}
-      </Text>
-      <MaterialIcons name="arrow-forward" size={17} color={item.color} />
     </TouchableOpacity>
   );
 }
@@ -68,11 +64,6 @@ function SocialTile({ item, colors, styles }) {
 export default function SocialLinks() {
   const { colors } = useTheme();
   const s = styles(colors);
-  const rows = [];
-
-  for (let index = 0; index < SOCIAL_LINKS.length; index += 2) {
-    rows.push(SOCIAL_LINKS.slice(index, index + 2));
-  }
 
   return (
     <View style={s.section}>
@@ -86,14 +77,11 @@ export default function SocialLinks() {
         </View>
       </View>
 
-      {rows.map((row, rowIndex) => (
-        <View key={`social-row-${rowIndex}`} style={s.row}>
-          {row.map((item) => (
-            <SocialTile key={item.key} item={item} colors={colors} styles={s} />
-          ))}
-          {row.length < 2 ? <View style={s.emptyTile} /> : null}
-        </View>
-      ))}
+      <View style={s.row}>
+        {SOCIAL_LINKS.map((item) => (
+          <SocialTile key={item.key} item={item} styles={s} />
+        ))}
+      </View>
     </View>
   );
 }
@@ -136,38 +124,20 @@ const styles = (colors) => StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     gap: 10,
-    marginBottom: 10,
-  },
-  emptyTile: {
-    flex: 1,
   },
   tile: {
     flex: 1,
-    minWidth: 0,
-    minHeight: 76,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 16,
-    backgroundColor: colors.background,
-  },
-  iconBox: {
-    width: 42,
-    height: 42,
-    flexShrink: 0,
-    borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
+    paddingVertical: 8,
   },
-  label: {
-    flex: 1,
-    minWidth: 0,
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: '700',
-    marginRight: 4,
+  iconBox: {
+    width: 52,
+    height: 52,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

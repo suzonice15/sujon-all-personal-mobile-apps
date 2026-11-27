@@ -90,7 +90,7 @@ function AppInner() {
             .then(() => {
               if (ADMOB_TEST_MODE) {
                 MobileAds().setRequestConfiguration({
-                  testDeviceIdentifiers: [],
+                  testDeviceIdentifiers: ['EMULATOR'],
                 });
               }
             })
