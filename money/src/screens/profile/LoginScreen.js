@@ -38,7 +38,7 @@ export default function LoginScreen({ navigation }) {
   };
 
   return (
-    <KeyboardAvoidingView style={s.root} behavior="padding">
+    <KeyboardAvoidingView style={s.root}  behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View style={s.root}>
         <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 

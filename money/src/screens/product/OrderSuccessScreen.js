@@ -2,9 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import AdBanner from '../../components/ads/AdBanner';
+import { toBn } from '../competition/formatDate';
 
 export default function OrderSuccessScreen({ route, navigation }) {
-  const { total, count, payment, address } = route.params || {};
+  const { invoice, total, count, payment, address, note } = route.params || {};
 
   return (
     <SafeAreaView style={s.container}>
@@ -17,13 +18,18 @@ export default function OrderSuccessScreen({ route, navigation }) {
 
         <View style={s.card}>
           <View style={s.row}>
-            <Text style={s.label}>প্রোডাক্ট</Text>
-            <Text style={s.value}>{count}টি</Text>
+            <Text style={s.label}>অর্ডার নম্বর</Text>
+            <Text style={s.value} selectable>{invoice}</Text>
           </View>
           <View style={s.divider} />
           <View style={s.row}>
-            <Text style={s.label}>মোট</Text>
-            <Text style={s.value}>৳{total}</Text>
+            <Text style={s.label}>প্রোডাক্ট</Text>
+            <Text style={s.value}>{toBn(count)}টি</Text>
+          </View>
+          <View style={s.divider} />
+          <View style={s.row}>
+            <Text style={s.label}>ক্যাশে দিতে হবে</Text>
+            <Text style={s.value}>৳{toBn(total)}</Text>
           </View>
           <View style={s.divider} />
           <View style={s.row}>
@@ -35,6 +41,15 @@ export default function OrderSuccessScreen({ route, navigation }) {
             <Text style={s.label}>ঠিকানা</Text>
             <Text style={s.value} numberOfLines={2}>{address}</Text>
           </View>
+          {!!note && (
+            <>
+              <View style={s.divider} />
+              <View style={s.row}>
+                <Text style={s.label}>নোট</Text>
+                <Text style={s.value} numberOfLines={3}>{note}</Text>
+              </View>
+            </>
+          )}
         </View>
 
         <Text style={s.note}>আমরা খুব শীঘ্রই আপনার ঠিকানায় প্রোডাক্ট পাঠাবো</Text>

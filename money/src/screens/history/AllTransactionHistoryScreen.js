@@ -93,7 +93,8 @@ export default function AllTransactionHistoryScreen({ navigation }) {
       const deviceId = await getDeviceId();
       const res = await getAllTransactions({ device_id: deviceId, slug: apps_slug });
       if (res?.success && res?.data) {
-        setAllRecords(res.data);
+        // coins spent on product orders are not withdrawals
+        setAllRecords(res.data.filter((item) => item.type !== 'order'));
       }
     } catch (e) {
       console.log('Fetch transactions failed:', e.message);

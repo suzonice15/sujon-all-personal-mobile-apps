@@ -1,103 +1,126 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, ActivityIndicator, RefreshControl } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from 'react-native-paper';
 import AdBanner from '../../components/ads/AdBanner';
-
-const statusConfig = {
-  processing: { label: 'প্রক্রিয়াধীন', color: '#6366F1', bg: '#EEF2FF', icon: 'sync' },
-  courier: { label: 'কুরিয়ারে', color: '#F59E0B', bg: '#FEF3C7', icon: 'local-shipping' },
-  delivered: { label: 'ডেলিভারি সম্পন্ন', color: '#059669', bg: '#D1FAE5', icon: 'check-circle' },
-  returned: { label: 'রিটার্ন', color: '#EF4444', bg: '#FEE2E2', icon: 'assignment-return' },
-  cancelled: { label: 'বাতিল', color: '#6B7280', bg: '#F3F4F6', icon: 'cancel' },
-};
+import useMyOrders from '../../hooks/useMyOrders';
+import { orderStates, stateOf } from '../../utils/orderStatus';
+import { formatDate, toBn } from '../competition/formatDate';
 
 const statusFlow = ['processing', 'courier', 'delivered'];
 
+function InfoRow({ s, icon, label, value }) {
+  return (
+    <View style={s.detailRow}>
+      <MaterialIcons name={icon} size={14} color="#6B7280" />
+      <Text style={s.detailLabel}>{label}</Text>
+      <Text style={s.detailValue}>{value}</Text>
+    </View>
+  );
+}
+
+function MoneyRow({ s, label, value, bold }) {
+  return (
+    <View style={s.moneyRow}>
+      <Text style={[s.moneyLabel, bold && s.moneyLabelBold]}>{label}</Text>
+      <Text style={bold ? s.detailValueBold : s.moneyValue}>{value}</Text>
+    </View>
+  );
+}
+
 export default function OrderDetailScreen({ route }) {
-  const { order } = route.params;
+  const invoiceId = route.params?.invoiceId;
   const { colors } = useTheme();
   const s = styles(colors);
-  const st = statusConfig[order.status] || statusConfig.processing;
+  const { orders, stale, refreshing, refresh } = useMyOrders();
+  const order = orders?.find((o) => o.invoice_id === invoiceId);
+
+  if (!order) {
+    return (
+      <SafeAreaView style={s.container}>
+        {orders === null ? <ActivityIndicator style={s.loading} color={colors.primary} /> : <Text style={s.missing}>অর্ডারটি পাওয়া যায়নি</Text>}
+      </SafeAreaView>
+    );
+  }
+
+  const st = stateOf(order);
+  const productTotal = order.items.reduce((sum, item) => sum + item.total, 0);
+  const used = order.coin_used > 0 ? `${toBn(order.coin_used)} কয়েন` : order.point_used > 0 ? `${toBn(order.point_used)} পয়েন্ট` : '';
 
   return (
     <SafeAreaView style={s.container}>
-      <View style={{ flex: 1 }}>
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, flexGrow: 1 }}>
+      <View style={s.fill}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={s.content}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[colors.primary]} />}
+        >
+          {stale && <Text style={s.stale}>নতুন অবস্থা আনা যায়নি, আগের তথ্য দেখানো হচ্ছে</Text>}
           <View style={s.headerCard}>
-          <View style={s.headerTop}>
-            <Text style={s.orderId}>{order.id}</Text>
-            <View style={[s.badge, { backgroundColor: st.bg }]}>
-              <MaterialIcons name={st.icon} size={14} color={st.color} />
-              <Text style={[s.badgeText, { color: st.color }]}>{st.label}</Text>
+            <View style={s.headerTop}>
+              <Text style={s.orderId}>#{order.invoice_id}</Text>
+              <View style={[s.badge, { backgroundColor: st.bg }]}>
+                <MaterialIcons name={st.icon} size={14} color={st.color} />
+                <Text style={[s.badgeText, { color: st.color }]}>{st.label}</Text>
+              </View>
             </View>
+            <Text style={s.orderDate}>{formatDate(order.created_at)}</Text>
           </View>
-          <Text style={s.orderDate}>{order.date}</Text>
-        </View>
 
-        <View style={s.tracker}>
-          <Text style={s.sectionTitle}>স্ট্যাটাস ট্র্যাকার</Text>
-          <View style={s.trackerRow}>
-            {statusFlow.map((key, i) => {
-              const step = statusConfig[key];
-              const done = statusFlow.indexOf(order.status) >= i;
-              const isLast = i === statusFlow.length - 1;
-              return (
-                <View key={key} style={s.stepWrap}>
-                  <View style={[s.stepDot, done ? { backgroundColor: step.color } : { backgroundColor: '#E5E7EB' }]}>
-                    {done && <MaterialIcons name="check" size={10} color="#fff" />}
-                  </View>
-                  {!isLast && <View style={[s.stepLine, done ? { backgroundColor: step.color } : { backgroundColor: '#E5E7EB' }]} />}
-                  <Text style={[s.stepLabel, done && { color: step.color }]}>{step.label}</Text>
-                </View>
-              );
-            })}
-          </View>
-        </View>
-
-        <View style={s.detailCard}>
-          <Text style={s.sectionTitle}>গ্রাহকের তথ্য</Text>
-          <View style={s.detailRow}>
-            <MaterialIcons name="person" size={14} color="#6B7280" />
-            <Text style={s.detailLabel}>নাম</Text>
-            <Text style={s.detailValue}>{order.name}</Text>
-          </View>
-          <View style={s.detailDivider} />
-          <View style={s.detailRow}>
-            <MaterialIcons name="phone" size={14} color="#6B7280" />
-            <Text style={s.detailLabel}>ফোন</Text>
-            <Text style={s.detailValue}>{order.phone}</Text>
-          </View>
-          <View style={s.detailDivider} />
-          <View style={s.detailRow}>
-            <MaterialIcons name="location-on" size={14} color="#6B7280" />
-            <Text style={s.detailLabel}>ঠিকানা</Text>
-            <Text style={s.detailValue}>{order.address}</Text>
-          </View>
-        </View>
-
-        <View style={s.detailCard}>
-          <Text style={s.sectionTitle}>অর্ডার বিবরণ</Text>
-          <View style={s.detailRow}>
-            <MaterialIcons name="inventory-2" size={14} color="#6B7280" />
-            <Text style={s.detailLabel}>প্রোডাক্ট</Text>
-            <Text style={s.detailValue}>{order.items}</Text>
-          </View>
-          <View style={s.detailDivider} />
-          <View style={s.detailRow}>
-            <MaterialIcons name="payments" size={14} color="#6B7280" />
-            <Text style={s.detailLabel}>মোট মূল্য</Text>
-            <Text style={s.detailValueBold}>৳{order.total}</Text>
-          </View>
-          <View style={s.detailDivider} />
-          <View style={s.detailRow}>
-            <MaterialIcons name="info" size={14} color="#6B7280" />
-            <Text style={s.detailLabel}>স্ট্যাটাস</Text>
-            <View style={[s.badge, { backgroundColor: st.bg }]}>
-              <Text style={[s.badgeText, { color: st.color }]}>{st.label}</Text>
+          {/* a returned or cancelled order is not on its way, so it has no tracker */}
+          {statusFlow.includes(order.state) && (
+            <View style={s.tracker}>
+              <Text style={s.sectionTitle}>স্ট্যাটাস ট্র্যাকার</Text>
+              <View style={s.trackerRow}>
+                {statusFlow.map((key, i) => {
+                  const step = orderStates[key];
+                  const done = statusFlow.indexOf(order.state) >= i;
+                  const isLast = i === statusFlow.length - 1;
+                  return (
+                    <View key={key} style={s.stepWrap}>
+                      <View style={[s.stepDot, { backgroundColor: done ? step.color : '#E5E7EB' }]}>
+                        {done && <MaterialIcons name="check" size={10} color="#fff" />}
+                      </View>
+                      {!isLast && <View style={[s.stepLine, { backgroundColor: done ? step.color : '#E5E7EB' }]} />}
+                      <Text style={[s.stepLabel, done && { color: step.color }]}>{step.label}</Text>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
+          )}
+
+          <View style={s.detailCard}>
+            <Text style={s.sectionTitle}>গ্রাহকের তথ্য</Text>
+            <InfoRow s={s} icon="person" label="নাম" value={order.name} />
+            <View style={s.detailDivider} />
+            <InfoRow s={s} icon="phone" label="ফোন" value={order.phone} />
+            <View style={s.detailDivider} />
+            <InfoRow s={s} icon="location-on" label="ঠিকানা" value={order.address} />
+            {!!order.note && (
+              <>
+                <View style={s.detailDivider} />
+                <InfoRow s={s} icon="edit-note" label="নোট" value={order.note} />
+              </>
+            )}
           </View>
-        </View>
+
+          <View style={s.detailCard}>
+            <Text style={s.sectionTitle}>অর্ডার বিবরণ</Text>
+            {order.items.map((item, i) => (
+              <View key={`${i}-${item.name}`} style={s.itemRow}>
+                <Text style={s.itemName}>{item.name} × {toBn(item.qty)}</Text>
+                <Text style={s.moneyValue}>৳{toBn(item.total)}</Text>
+              </View>
+            ))}
+            <View style={s.detailDivider} />
+            <MoneyRow s={s} label="পণ্যের দাম" value={`৳${toBn(productTotal)}`} />
+            <MoneyRow s={s} label="ডেলিভারি চার্জ" value={order.delivery_charge > 0 ? `৳${toBn(order.delivery_charge)}` : 'ফ্রি'} />
+            {order.discount > 0 && <MoneyRow s={s} label={used ? `ছাড় (${used})` : 'ছাড়'} value={`−৳${toBn(order.discount)}`} />}
+            {order.advance > 0 && <MoneyRow s={s} label="অগ্রিম দেওয়া" value={`−৳${toBn(order.advance)}`} />}
+            <View style={s.detailDivider} />
+            <MoneyRow s={s} bold label="ক্যাশে দিতে হবে" value={`৳${toBn(order.cash_amount)}`} />
+          </View>
         </ScrollView>
         <AdBanner />
       </View>
@@ -141,4 +164,15 @@ const styles = (colors) => StyleSheet.create({
   detailValue: { fontSize: 12, color: '#1F2937', fontWeight: '500', flex: 1, textAlign: 'right' },
   detailValueBold: { fontSize: 14, fontWeight: 'bold', color: colors.primary },
   detailDivider: { height: 0.5, backgroundColor: '#F0F0F0' },
+  fill: { flex: 1 },
+  content: { padding: 16, flexGrow: 1 },
+  loading: { marginTop: 40 },
+  missing: { textAlign: 'center', marginTop: 40, fontSize: 13, color: '#9CA3AF' },
+  stale: { fontSize: 12, color: '#92400E', backgroundColor: '#FEF3C7', borderRadius: 10, padding: 10, marginBottom: 12 },
+  itemRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, paddingVertical: 5 },
+  itemName: { flex: 1, fontSize: 12, color: '#1F2937' },
+  moneyRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 5, gap: 10 },
+  moneyLabel: { fontSize: 12, color: '#6B7280', flexShrink: 1 },
+  moneyLabelBold: { color: '#1F2937', fontWeight: '700' },
+  moneyValue: { fontSize: 12, color: '#1F2937', fontWeight: '500' },
 });

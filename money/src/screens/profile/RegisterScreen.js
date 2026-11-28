@@ -32,7 +32,7 @@ function InputField({ label, icon, error, children, style }) {
 }
 
 const fieldStyles = (colors) => StyleSheet.create({
-  wrap: { marginBottom: 12 },
+  wrap: { marginBottom: 5 },
   label: { fontSize: 13, fontWeight: '600', color: colors.onSurface, opacity: 0.65, marginBottom: 6 },
   row: {
     flexDirection: 'row', alignItems: 'center',
@@ -213,8 +213,7 @@ export default function RegisterScreen({ navigation }) {
           </View>
 
           {/* Form Card */}
-          <View style={s.card}>
-            <Text style={s.cardTitle}>নিবন্ধন ফর্ম</Text>
+          <View style={s.card}>          
 
             <InputField label="পূর্ণ নাম" icon="person" error={errors.name}>
               <TextInput

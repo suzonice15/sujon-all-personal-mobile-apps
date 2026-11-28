@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from 'react-native-paper';
 import AdBanner from '../../components/ads/AdBanner';
+import useMyOrders from '../../hooks/useMyOrders';
+import { stateOf } from '../../utils/orderStatus';
+import { formatDate, toBn } from '../competition/formatDate';
 
 const tabs = [
   { key: 'all', label: 'সব', icon: 'list' },
@@ -13,40 +16,19 @@ const tabs = [
   { key: 'cancelled', label: 'বাতিল', icon: 'cancel' },
 ];
 
-const staticOrders = [
-  { id: 'ORD-001', date: '২৮ জুন', items: 'রাসুলুল্লাহ (সা) এর জীবনী (২টি)', total: '৩২০', status: 'delivered', name: 'আব্দুর রহমান', phone: '০১৭১১১১১১১১', address: 'ঢাকা, বাংলাদেশ' },
-  { id: 'ORD-002', date: '২৫ জুন', items: 'সহিহ বুখারি (১টি)', total: '৫৫০', status: 'courier', name: 'ফাতিমা খাতুন', phone: '০১৭২২২২২২২২', address: 'চট্টগ্রাম, বাংলাদেশ' },
-  { id: 'ORD-003', date: '২২ জুন', items: 'তাফসির ইবনে কাসির (১টি)', total: '৭৮০', status: 'processing', name: 'মোঃ ইব্রাহিম', phone: '০১৭৩৩৩৩৩৩৩৩', address: 'রাজশাহী, বাংলাদেশ' },
-  { id: 'ORD-004', date: '২০ জুন', items: 'ইসলামের ইতিহাস (৩টি)', total: '৪৫০', status: 'processing', name: 'আয়েশা বেগম', phone: '০১৭৪৪৪৪৪৪৪৪', address: 'খুলনা, বাংলাদেশ' },
-  { id: 'ORD-005', date: '১৮ জুন', items: 'কুরআন মাজিদ (১টি)', total: '২৫০', status: 'cancelled', name: 'হাসান মিয়া', phone: '০১৭৫৫৫৫৫৫৫৫', address: 'সিলেট, বাংলাদেশ' },
-  { id: 'ORD-006', date: '১৫ জুন', items: 'হাদিস সংগ্রহ (২টি)', total: '৪৮০', status: 'delivered', name: 'মরিয়ম জাহান', phone: '০১৭৬৬৬৬৬৬৬৬', address: 'বরিশাল, বাংলাদেশ' },
-  { id: 'ORD-007', date: '১২ জুন', items: 'সীরাত গ্রন্থ (১টি)', total: '৩৬০', status: 'returned', name: 'উমর ফারুক', phone: '০১৭৭৭৭৭৭৭৭৭', address: 'রংপুর, বাংলাদেশ' },
-  { id: 'ORD-008', date: '১০ জুন', items: 'দোয়ার বই (১টি)', total: '১৫০', status: 'delivered', name: 'সাদিয়া আক্তার', phone: '০১৭৮৮৮৮৮৮৮৮', address: 'ময়মনসিংহ, বাংলাদেশ' },
-  { id: 'ORD-009', date: '০৮ জুন', items: 'ফিকহুল ইসলাম (১টি)', total: '৬২০', status: 'courier', name: 'মোঃ তারিক', phone: '০১৭৯৯৯৯৯৯৯৯', address: 'ঢাকা, বাংলাদেশ' },
-  { id: 'ORD-010', date: '০৫ জুন', items: 'তাজবিদ শিক্ষা (১টি)', total: '২০০', status: 'cancelled', name: 'নাদিয়া সুলতানা', phone: '০১৮১১১১১১১১', address: 'কুমিল্লা, বাংলাদেশ' },
-];
-
-const statusConfig = {
-  processing: { label: 'প্রক্রিয়াধীন', color: '#6366F1', bg: '#EEF2FF' },
-  courier: { label: 'কুরিয়ারে', color: '#F59E0B', bg: '#FEF3C7' },
-  delivered: { label: 'ডেলিভারি', color: '#059669', bg: '#D1FAE5' },
-  returned: { label: 'রিটার্ন', color: '#EF4444', bg: '#FEE2E2' },
-  cancelled: { label: 'বাতিল', color: '#6B7280', bg: '#F3F4F6' },
-};
-
 export default function OrderHistoryScreen({ navigation }) {
   const [activeTab, setActiveTab] = useState('all');
   const { colors } = useTheme();
   const s = styles(colors);
+  const { orders, stale, refreshing, refresh } = useMyOrders();
+  const all = orders || [];
 
   const counts = tabs.reduce((acc, t) => {
-    acc[t.key] = t.key === 'all' ? staticOrders.length : staticOrders.filter(o => o.status === t.key).length;
+    acc[t.key] = t.key === 'all' ? all.length : all.filter((o) => o.state === t.key).length;
     return acc;
   }, {});
 
-  const filteredOrders = activeTab === 'all'
-    ? staticOrders
-    : staticOrders.filter((o) => o.status === activeTab);
+  const filteredOrders = activeTab === 'all' ? all : all.filter((o) => o.state === activeTab);
 
   return (
     <SafeAreaView style={s.container}>
@@ -65,7 +47,7 @@ export default function OrderHistoryScreen({ navigation }) {
                 <MaterialIcons name={tab.icon} size={16} color={isActive ? '#fff' : '#6B7280'} />
                 <Text style={[s.tabLabel, isActive && s.tabLabelActive]}>{tab.label}</Text>
                 <View style={[s.tabCount, isActive && s.tabCountActive]}>
-                  <Text style={[s.tabCountText, isActive && s.tabCountTextActive]}>{cnt}</Text>
+                  <Text style={[s.tabCountText, isActive && s.tabCountTextActive]}>{toBn(cnt)}</Text>
                 </View>
               </TouchableOpacity>
             );
@@ -73,36 +55,44 @@ export default function OrderHistoryScreen({ navigation }) {
         </ScrollView>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 12, flexGrow: 1 }}>
-        {filteredOrders.length === 0 ? (
+      {stale && all.length > 0 && <Text style={s.stale}>নতুন অবস্থা আনা যায়নি, আগের তথ্য দেখানো হচ্ছে। নিচে টেনে আবার চেষ্টা করুন।</Text>}
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={s.list}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={['#EF4444']} />}
+      >
+        {orders === null ? (
+          <ActivityIndicator style={s.loading} color="#EF4444" />
+        ) : filteredOrders.length === 0 ? (
           <View style={s.emptyBox}>
             <MaterialIcons name="inventory-2" size={40} color="#DDD" />
             <Text style={s.emptyText}>কোনো অর্ডার নেই</Text>
           </View>
         ) : (
           filteredOrders.map((order) => {
-            const st = statusConfig[order.status];
+            const st = stateOf(order);
             return (
-              <TouchableOpacity key={order.id} style={s.card} onPress={() => navigation.navigate('OrderDetail', { order })} activeOpacity={0.7}>
+              <TouchableOpacity key={order.invoice_id} style={s.card} onPress={() => navigation.navigate('OrderDetail', { invoiceId: order.invoice_id })} activeOpacity={0.7}>
                 <View style={s.left}>
                   <View style={[s.dotIndicator, { backgroundColor: st.color }]} />
                 </View>
                 <View style={s.body}>
                   <View style={s.row1}>
-                    <Text style={s.id}>{order.id}</Text>
+                    <Text style={s.id}>#{order.invoice_id}</Text>
                     <View style={[s.pill, { backgroundColor: st.bg }]}>
                       <Text style={[s.pillText, { color: st.color }]}>{st.label}</Text>
                     </View>
                   </View>
                   <View style={s.row2}>
                     <MaterialIcons name="calendar-today" size={9} color="#9CA3AF" />
-                    <Text style={s.date}>{order.date}</Text>
+                    <Text style={s.date}>{formatDate(order.created_at)}</Text>
                     <Text style={s.dotSep}>·</Text>
-                    <Text style={s.items} numberOfLines={1}>{order.items}</Text>
+                    <Text style={s.items} numberOfLines={1}>{order.items.map((item) => item.name).join(', ')}</Text>
                   </View>
                   <View style={s.row3}>
-                    <Text style={s.totalLabel}>মোট</Text>
-                    <Text style={s.total}>৳{order.total}</Text>
+                    <Text style={s.totalLabel}>ক্যাশ</Text>
+                    <Text style={s.total}>৳{toBn(order.cash_amount)}</Text>
                   </View>
                 </View>
               </TouchableOpacity>
@@ -161,4 +151,7 @@ const styles = (colors) => StyleSheet.create({
   total: { fontSize: 15, fontWeight: 'bold', color: colors.primary },
   emptyBox: { alignItems: 'center', paddingVertical: 40 },
   emptyText: { fontSize: 13, color: '#9CA3AF', marginTop: 6 },
+  list: { padding: 12, flexGrow: 1 },
+  loading: { marginTop: 40 },
+  stale: { fontSize: 12, color: '#92400E', backgroundColor: '#FEF3C7', paddingHorizontal: 12, paddingVertical: 6 },
 });

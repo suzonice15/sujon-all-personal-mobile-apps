@@ -11,6 +11,7 @@ import HistoryStack from './HistoryStack';
 import BookmarkStack from './BookmarkStack';
 import NotificationStack from './NotificationStack';
 import ProductStack from './ProductStack';
+import resetTabOnPress from './resetTabOnPress';
 import { getLoggedInUser } from '../db/auth';
 
 const Tab = createBottomTabNavigator();
@@ -32,6 +33,7 @@ export default function BottomTabNavigator() {
 
   return (
     <Tab.Navigator
+      screenListeners={resetTabOnPress}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarShowLabel: true,

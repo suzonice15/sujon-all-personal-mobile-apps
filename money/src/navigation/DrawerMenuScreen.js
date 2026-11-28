@@ -105,7 +105,7 @@ const styles = (colors) => StyleSheet.create({
     width: 60, height: 60, borderRadius: 30, backgroundColor: colors.background,
     justifyContent: 'center', alignItems: 'center', marginBottom: 12,
   },
-  avatarText: { fontSize: 24, fontWeight: 'bold', color: colors.headerColor },
+  avatarText: { fontSize: 24, fontWeight: 'bold', color: colors.primary },
   userName: { fontSize: 17, fontWeight: '700', color: colors.headerColor },
   userEmail: { fontSize: 12, color: colors.headerColor, marginTop: 2 },
   menuContainer: { paddingHorizontal: 20, paddingTop: 15 },

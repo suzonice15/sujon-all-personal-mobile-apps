@@ -1,7 +1,7 @@
 import { StatusBar, AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import SplashScreen from 'react-native-splash-screen';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { PaperProvider } from 'react-native-paper';
 import { lightTheme } from './src/theme/lightTheme';
 import { darkTheme } from './src/theme/darkTheme';
@@ -40,12 +40,19 @@ const navigationRef = createNavigationContainerRef();
 const AuthStack = createNativeStackNavigator();
 
 function AuthenticationNavigator() {
+  const { isDark } = useTheme();
+  const { colors } = isDark ? darkTheme : lightTheme;
+
+  // These screens have no header or tab bar, so keep them clear of the status and navigation bars
   return (
-    <AuthStack.Navigator screenOptions={{ headerShown: false }}>
-      <AuthStack.Screen name="Login" component={LoginScreen} />
-      <AuthStack.Screen name="Register" component={RegisterScreen} />
-      <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
-    </AuthStack.Navigator>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }} edges={['top', 'bottom']}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+      <AuthStack.Navigator screenOptions={{ headerShown: false }}>
+        <AuthStack.Screen name="Login" component={LoginScreen} />
+        <AuthStack.Screen name="Register" component={RegisterScreen} />
+        <AuthStack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      </AuthStack.Navigator>
+    </SafeAreaView>
   );
 }
 

@@ -1,19 +1,28 @@
-import React from 'react';
-import { FlatList, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { ActivityIndicator, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
-import { productBackgroundColors, productImages, products } from '../../data/products';
-
-const featuredProducts = products.slice(0, 6);
+import { syncProducts } from '../../api/productApi';
+import useProducts from '../../hooks/useProducts';
+import ProductImage from '../product/ProductImage';
+import { toBn } from '../../screens/competition/formatDate';
 
 export default function FeaturedProductsCarousel({ navigation }) {
   const { colors } = useTheme();
   const s = styles(colors);
+  const { products, loading, failed, reload } = useProducts('home');
+
+  // saves the shop page's products too, so that page works without internet even before it was ever opened
+  useEffect(() => {
+    syncProducts('all').catch((error) => console.log('Products sync failed:', error?.message));
+  }, []);
 
   const openProduct = (product) => {
     navigation.navigate('ProductList', {
       screen: 'ProductDetail',
       params: { product },
+      // keeps the product list underneath, even if this tab was never opened
+      initial: false,
     });
   };
 
@@ -35,36 +44,45 @@ export default function FeaturedProductsCarousel({ navigation }) {
         </TouchableOpacity>
       </View> */}
 
+      {!products.length && loading && <ActivityIndicator color={colors.primary} style={s.status} />}
+      {!products.length && !loading && failed && (
+        <TouchableOpacity style={s.status} onPress={reload}>
+          <Text style={s.statusText}>পণ্য আনা যায়নি। আবার চেষ্টা করতে চাপুন</Text>
+        </TouchableOpacity>
+      )}
       <FlatList
         horizontal
-        data={featuredProducts}
+        data={products}
         keyExtractor={(item) => item.id}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={s.list}
-        renderItem={({ item, index }) => (
+        renderItem={({ item }) => (
           <TouchableOpacity
             accessibilityRole="button"
             onPress={() => openProduct(item)}
             style={s.productCard}
             activeOpacity={0.8}
           >
-            <View style={[s.imageWrap, { backgroundColor: productBackgroundColors[index] }]}>
-              <Image
-                source={{ uri: productImages[index] }}
-                style={s.image}
-                resizeMode="cover"
-              />
-            
+            <View style={s.imageFrame}>
+              <View style={s.imageWrap}>
+                <ProductImage uri={item.image} style={s.image} />
+                {item.discount > 0 && (
+                  <View style={s.discountBadge}>
+                    <Text style={s.discountText}>{toBn(item.discount)}% ছাড়</Text>
+                  </View>
+                )}
+              </View>
             </View>
             <View style={s.details}>
-              <Text numberOfLines={1} style={s.productName}>{item.title}</Text>
+              <Text numberOfLines={2} style={s.productName}>{item.title}</Text>
               
               <View style={s.priceRow}>
-                <Text style={s.price}>৳{item.price}</Text>
-                <View style={s.coinPrice}>
-                  <MaterialIcons name="stars" size={13} color="#E9A400" />
-                  <Text style={s.coinText}>{item.coinPrice}</Text>
-                </View>
+                <Text style={s.price}>৳{toBn(item.price)}</Text>
+                {item.commission > 0 && (
+                  <View style={s.commissionChip}>
+                    <Text style={s.commission}>কমিশন ৳{toBn(item.commission)}</Text>
+                  </View>
+                )}
               </View>
             </View>
           </TouchableOpacity>
@@ -109,41 +127,54 @@ const styles = (colors) => StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  status: {
+    paddingVertical: 24,
+    alignItems: 'center',
+  },
+  statusText: {
+    color: colors.onSurface,
+    fontSize: 13,
+    opacity: 0.7,
+  },
   list: {
     paddingVertical: 3,
     paddingRight: 4,
     gap: 12,
   },
   productCard: {
-    width: 176,
-    borderRadius: 14,
+    width: 180,
+    borderRadius: 18,
     backgroundColor: colors.surface,
-    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: 'rgba(120,120,140,0.16)',
+  },
+  imageFrame: {
+    padding: 6,
+    paddingBottom: 0,
   },
   imageWrap: {
-    height: 176,
-    position: 'relative',
+    aspectRatio: 1,
+    borderRadius: 13,
+    overflow: 'hidden',
+    backgroundColor: '#F1F2F4',
   },
   image: {
     width: '100%',
     height: '100%',
   },
-  imageBadge: {
+  discountBadge: {
     position: 'absolute',
-    top: 8,
-    right: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 7,
+    top: 0,
+    left: 0,
+    backgroundColor: '#E11D48',
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.94)',
+    borderBottomRightRadius: 13,
   },
-  rating: {
-    color: '#29303D',
+  discountText: {
+    color: '#fff',
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   details: {
     paddingHorizontal: 11,
@@ -154,6 +185,9 @@ const styles = (colors) => StyleSheet.create({
     color: colors.onSurface,
     fontSize: 14,
     fontWeight: '700',
+    lineHeight: 20,
+    // room for two lines even when the title is short, so all cards are equally tall
+    height: 40,
   },
   seller: {
     color: colors.onSurface,
@@ -172,15 +206,15 @@ const styles = (colors) => StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
   },
-  coinPrice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
+  commissionChip: {
+    backgroundColor: 'rgba(5,150,105,0.12)',
+    borderRadius: 10,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
   },
-  coinText: {
-    color: colors.onSurface,
-    fontSize: 10,
-    fontWeight: '600',
-    opacity: 0.7,
+  commission: {
+    color: '#059669',
+    fontSize: 11,
+    fontWeight: '800',
   },
 });

@@ -4,11 +4,11 @@ export const api_url='https://education.tablighshop.com/api';
 
 // start prophet apps configuaration 
 
-export const apps_slug='money-income-bd';
+export const apps_slug='income-money';
 export const published_app_slug='com.money';
 export const app_version='6.0.0';
 export const lastUpdate = '৩ জুলাই ২০২৬'; 
-export const apps_title='Money Income BD';
+export const apps_title='Income Money BD';
 const REAL_BANNER_ID = 'ca-app-pub-4817870874747259/8444849224';
 const REAL_INTERSTITIAL_ID = 'ca-app-pub-4817870874747259/3002619155';
 const REAL_REWARDED_ID = 'ca-app-pub-4817870874747259/1845414760';
@@ -18,6 +18,10 @@ const add_app_id = 'ca-app-pub-4817870874747259~4412023883';
 // ===== AdMob / Mediation Configuration (Android only) =====
 // export const ADMOB_ENABLED = false;
 export const ADMOB_ENABLED = true;
+
+// Paying an order with coins or points. Orders are saved on the server (/v1/orders/place) and the balance is taken only
+// after that. It is on only in test builds until that has been tried against the live server: then make it true.
+export const BALANCE_PAYMENT_ENABLED = __DEV__;
 export const ADMOB_TEST_MODE = __DEV__;
 // export const ADMOB_TEST_MODE = false;
 

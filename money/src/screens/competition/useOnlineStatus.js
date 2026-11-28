@@ -21,7 +21,11 @@ const ping = async () => {
 export default function useOnlineStatus(active) {
   const [online, setOnline] = useState(true);
 
-  const check = useCallback(async () => setOnline(await ping()), []);
+  const check = useCallback(async () => {
+    const result = await ping();
+    setOnline(result);
+    return result;
+  }, []);
 
   useEffect(() => {
     if (!active) return undefined;

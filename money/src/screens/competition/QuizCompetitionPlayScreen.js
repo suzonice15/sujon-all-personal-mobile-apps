@@ -83,6 +83,11 @@ export default function QuizCompetitionPlayScreen({ navigation }) {
   const playing = !loading && !blocked && !alreadyDone && questions.length > 0;
   const { online, check } = useOnlineStatus(playing);
 
+  // Read by the bottom tabs, so a stray tab press doesn't discard a running quiz
+  useEffect(() => {
+    navigation.setParams({ inProgress: playing });
+  }, [playing]);
+
   const closeAdGate = () => {
     const then = adGate?.then;
     setAdGate(null);
