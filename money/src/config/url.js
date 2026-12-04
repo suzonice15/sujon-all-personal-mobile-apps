@@ -48,6 +48,8 @@ export const SOCIAL_LINKS = [
   { key: 'facebookPage', label: 'Facebook Page', icon: 'facebook', iconSet: 'brand', color: '#1877F2', url: 'https://www.facebook.com/' },
   { key: 'facebookGroup', label: 'Facebook Group', icon: 'group', color: '#0084FF', url: 'https://www.facebook.com/groups/' },
   { key: 'youtube', label: 'YouTube', icon: 'youtube', iconSet: 'brand', color: '#FF0000', url: 'https://www.youtube.com/' },
+  // put the real Telegram link here
+  { key: 'telegram', label: 'Telegram', icon: 'telegram-plane', iconSet: 'brand', color: '#229ED9', url: 'https://t.me/' },
   { key: 'whatsappGroup', label: 'WhatsApp Group', icon: 'whatsapp', iconSet: 'brand', color: '#25D366', url: 'https://www.whatsapp.com/' },
 ];
 export const DAILY_BOXES=9;

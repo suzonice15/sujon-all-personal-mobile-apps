@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, FlatList, TouchableOpacity, ScrollView, TextInput, Dimensions, ActivityIndicator, RefreshControl } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import { View, Text, StyleSheet, SafeAreaView, FlatList, TouchableOpacity, ScrollView, TextInput, ActivityIndicator, RefreshControl } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import AdBanner from '../../components/ads/AdBanner';
@@ -7,13 +7,8 @@ import ProductCard from '../../components/product/ProductCard';
 import useProducts from '../../hooks/useProducts';
 import { toBn } from '../competition/formatDate';
 
-const { width } = Dimensions.get('window');
-
-const banners = [
-  { id: '1', color: '#4F46E5', title: 'নতুন প্রোডাক্ট এসেছে', sub: 'সকল প্রোডাক্টে বিশেষ ছাড়', emoji: '🔥' },
-  { id: '2', color: '#EF4444', title: 'বিক্রি করুন আপনার প্রোডাক্ট', sub: 'এখনই পোস্ট করুন, ফ্রি লিস্টিং', emoji: '🚀' },
-  { id: '3', color: '#059669', title: 'কয়েন দিয়ে কিনুন', sub: 'পয়েন্ট ব্যবহার করে ডিসকাউন্ট', emoji: '⭐' },
-];
+// how many products the hot section shows
+const HOT_COUNT = 4;
 
 // Colours given to the category buttons in turn
 const catColors = ['#8B5CF6', '#3B82F6', '#EC4899', '#F59E0B', '#059669', '#EF4444'];
@@ -23,8 +18,6 @@ export default function ProductListScreen({ navigation }) {
   const s = styles(colors);
   const [selectedCat, setSelectedCat] = useState('all');
   const [search, setSearch] = useState('');
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const bannerRef = useRef(null);
 
   const { products, loading, refreshing, failed, reload } = useProducts('all');
 
@@ -47,30 +40,13 @@ export default function ProductListScreen({ navigation }) {
     return matchCat && matchSearch;
   });
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % banners.length);
-    }, 3000);
-    return () => clearInterval(timer);
-  }, []);
-
-  useEffect(() => {
-    bannerRef.current?.scrollToIndex({ index: currentSlide, animated: true });
-  }, [currentSlide]);
-
-  const onMomentumEnd = useCallback((e) => {
-    const idx = Math.round(e.nativeEvent.contentOffset.x / width);
-    setCurrentSlide(idx);
-  }, []);
-
-  const renderBanner = ({ item }) => (
-    <View style={[s.bannerCard, { backgroundColor: item.color }]}>
-      <Text style={s.bannerEmoji}>{item.emoji}</Text>
-      <Text style={s.bannerTitle}>{item.title}</Text>
-      <Text style={s.bannerSub}>{item.sub}</Text>
-      <View style={s.bannerOverlay} />
-    </View>
-  );
+  // the highest commission for the price comes first; a bigger amount wins a tie
+  const hot = useMemo(() => products
+    .filter((p) => p.inStock && p.price > 0 && p.commission > 0)
+    .sort((a, b) => b.commission / b.price - a.commission / a.price || b.commission - a.commission)
+    .slice(0, HOT_COUNT), [products]);
+  // it would be in the way of someone looking through a category or searching
+  const showHot = activeCat.id === 'all' && !query && hot.length > 0;
 
   const openProduct = (product) => navigation.navigate('ProductDetail', { product });
 
@@ -79,47 +55,27 @@ export default function ProductListScreen({ navigation }) {
   return (
     <SafeAreaView style={s.container}>
       <View style={{ flex: 1 }}>
+        {/* outside the list, so the categories stay at the top while it scrolls */}
+        <View style={s.catSection}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
+            {categories.map((c) => {
+              const active = activeCat.id === c.id;
+              return (
+                <TouchableOpacity
+                  key={c.id}
+                  onPress={() => setSelectedCat(c.id)}
+                  activeOpacity={0.8}
+                  style={[s.catPill, active && { backgroundColor: c.color }]}
+                >
+                  <Text style={[s.catLabel, active && { color: '#fff' }]}>{c.label}</Text>
+                </TouchableOpacity>
+              );
+            })}
+          </ScrollView>
+        </View>
       <FlatList
         ListHeaderComponent={
           <>
-            <View style={s.bannerSection}>
-              <FlatList
-                ref={bannerRef}
-                data={banners}
-                horizontal
-                pagingEnabled
-                showsHorizontalScrollIndicator={false}
-                snapToInterval={width}
-                decelerationRate="fast"
-                keyExtractor={(item) => item.id}
-                renderItem={renderBanner}
-                onMomentumScrollEnd={onMomentumEnd}
-              />
-              <View style={s.dots}>
-                {banners.map((_, i) => (
-                  <View key={i} style={[s.dot, i === currentSlide && s.dotActive]} />
-                ))}
-              </View>
-            </View>
-
-            <View style={s.catSection}>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 16, gap: 10 }}>
-                {categories.map((c) => {
-                  const active = activeCat.id === c.id;
-                  return (
-                    <TouchableOpacity
-                      key={c.id}
-                      onPress={() => setSelectedCat(c.id)}
-                      activeOpacity={0.8}
-                      style={[s.catPill, active && { backgroundColor: c.color }]}
-                    >
-                      <Text style={[s.catLabel, active && { color: '#fff' }]}>{c.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
             <View style={s.searchRow}>
               <View style={s.searchBox}>
                 <MaterialIcons name="search" size={18} color="#999" />
@@ -137,6 +93,18 @@ export default function ProductListScreen({ navigation }) {
                 ) : null}
               </View>
             </View>
+
+            {showHot && (
+              <>
+                <View style={s.sectionHeader}>
+                  <Text style={s.sectionTitle}>🔥 হট প্রোডাক্ট</Text>
+                  <Text style={s.sectionCount}>বেশি লাভের পণ্য</Text>
+                </View>
+                <View style={s.hotGrid}>
+                  {hot.map((item) => <ProductCard key={item.id} product={item} onPress={() => openProduct(item)} />)}
+                </View>
+              </>
+            )}
 
             <View style={s.sectionHeader}>
               <Text style={s.sectionTitle}>
@@ -194,20 +162,6 @@ const styles = (colors) => StyleSheet.create({
     marginLeft: 8, paddingVertical: 0,
   },
 
-  bannerSection: { backgroundColor: '#fff', paddingBottom: 12 },
-  bannerCard: {
-    width, height: 170,
-    padding: 24, justifyContent: 'flex-end',
-    overflow: 'hidden',
-  },
-  bannerEmoji: { fontSize: 36, marginBottom: 8 },
-  bannerTitle: { fontSize: 20, fontWeight: 'bold', color: '#fff', marginBottom: 4 },
-  bannerSub: { fontSize: 14, color: 'rgba(255,255,255,0.9)' },
-  bannerOverlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.15)' },
-  dots: { flexDirection: 'row', justifyContent: 'center', marginTop: 8 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#D1D5DB', marginHorizontal: 3 },
-  dotActive: { backgroundColor: '#4F46E5', width: 20 },
-
   catSection: {
     backgroundColor: '#fff', paddingVertical: 12,
     borderBottomWidth: 1, borderBottomColor: '#F0F0F0',
@@ -225,6 +179,7 @@ const styles = (colors) => StyleSheet.create({
   },
   sectionTitle: { fontSize: 17, fontWeight: '700', color: '#1F2937' },
   sectionCount: { fontSize: 12, color: '#999' },
+  hotGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', paddingHorizontal: 16 },
 
   empty: { justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
   emptyText: { fontSize: 14, color: '#999', marginTop: 12 },

@@ -2,6 +2,7 @@ import { api } from './client';
 import { api_url, apps_slug } from '../config/url';
 import { bnToNumber } from '../utils/helper';
 import { readDelivery, readDescription, readExpiry, readItems, replaceList, saveDelivery } from '../db/products';
+import { runWhenDue } from '../db/apiTimes';
 
 // The API only fills the phone's database (syncProducts). Everything shown is read from that database.
 
@@ -26,6 +27,8 @@ const toProduct = (p) => ({
   freeDelivery: Number(p.delivery_fee) > 0,
   // taka that points may pay for one of this product, worked out by the server
   pointMax: Number(p.point_max) || 0,
+  // the product's page on the shop's website, for sharing
+  url: p.url || '',
   categories: p.categories || [],
   variants: p.variants || [],
 });
@@ -59,6 +62,22 @@ export const syncProducts = (list, force = false) => {
 
 export const readProducts = async (list) => (await readItems(list, source)).map(toProduct);
 
+const fetchDelivery = async () => {
+  const res = await api.post('/v1/delivery-charge', { slug: apps_slug });
+  if (!res?.success || !res.data) throw new Error(res?.message || 'Delivery charge request failed');
+  await saveDelivery(source, res.data, Date.now() + MAX_AGE_MS);
+  return res.data;
+};
+
+const toSettings = (data) => ({
+  insideDhaka: Number(data.inside_dhaka),
+  outsideDhaka: Number(data.outside_dhaka),
+  defaultArea: data.default_area === 'inside_dhaka' ? 'inside' : 'outside',
+  // 0 means that way of paying is not available
+  coinRate: Number(data.coin_rate) || 0,
+  pointRate: Number(data.point_rate) || 0,
+});
+
 /**
  * What checkout needs: delivery charges and how many coins and points make one taka.
  * Money is involved, so the API is asked every time. The answer is saved in the database for when that fails.
@@ -66,22 +85,23 @@ export const readProducts = async (list) => (await readItems(list, source)).map(
 export const getCheckoutSettings = async () => {
   let data;
   try {
-    const res = await api.post('/v1/delivery-charge', { slug: apps_slug });
-    if (!res?.success || !res.data) throw new Error(res?.message || 'Delivery charge request failed');
-    data = res.data;
-    await saveDelivery(source, data, Date.now() + MAX_AGE_MS);
+    data = await fetchDelivery();
   } catch (error) {
     data = (await readDelivery(source))?.data;
     if (!data) throw error;
   }
-  return {
-    insideDhaka: Number(data.inside_dhaka),
-    outsideDhaka: Number(data.outside_dhaka),
-    defaultArea: data.default_area === 'inside_dhaka' ? 'inside' : 'outside',
-    // 0 means that way of paying is not available
-    coinRate: Number(data.coin_rate) || 0,
-    pointRate: Number(data.point_rate) || 0,
-  };
+  return toSettings(data);
+};
+
+// The same settings where no money moves (the balance boxes): the saved answer, asked again only when due
+export const getSavedCheckoutSettings = async () => {
+  const have = (await readDelivery(source))?.data;
+  try {
+    await runWhenDue('delivery_charge', fetchDelivery, { force: !have });
+  } catch (error) {
+    if (!have) throw error;
+  }
+  return toSettings((await readDelivery(source))?.data || have);
 };
 
 export const getProductDescription = (sku) => readDescription(sku, source);

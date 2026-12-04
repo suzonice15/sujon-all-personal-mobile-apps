@@ -64,7 +64,7 @@ export default function ProductStack() {
         headerRight: () => (
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <CartIcon navigation={nav} colors={colors} />
-            {baseOpts.headerRight ? baseOpts.headerRight({}) : null}
+            {/* {baseOpts.headerRight ? baseOpts.headerRight({}) : null} */}
           </View>
         ),
       })} />

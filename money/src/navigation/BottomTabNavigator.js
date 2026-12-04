@@ -8,6 +8,7 @@ import ProfileStack from './ProfileStack';
 import SettingsStack from './SettingsStack';
 import QuizeStack from './QuizeStack';
 import HistoryStack from './HistoryStack';
+import CompetitionStack from './CompetitionStack';
 import BookmarkStack from './BookmarkStack';
 import NotificationStack from './NotificationStack';
 import ProductStack from './ProductStack';
@@ -48,6 +49,7 @@ export default function BottomTabNavigator() {
             Income: 'star',
             Quize: 'quiz',
             History: 'history',
+            CompetitionTab: 'emoji-events',
             Notifications: 'notifications',
             Product: 'store',
             ProductList: 'storefront',
@@ -61,7 +63,7 @@ export default function BottomTabNavigator() {
       <Tab.Screen name="Home" component={HomeStack} options={{ tabBarLabel: 'হোম' }} />
       {/* <Tab.Screen name="Settings" component={SettingsStack} options={{ tabBarLabel: 'সেটিংস' }} /> */}
       <Tab.Screen name="Quize" component={QuizeStack} options={{ tabBarLabel: 'কুইজ' }} />
-      <Tab.Screen name="History" component={HistoryStack} options={{ tabBarLabel: 'হিস্টোরি' }} />
+      <Tab.Screen name="CompetitionTab" component={CompetitionStack} options={{ tabBarLabel: 'প্রতিযোগিতা' }} />
       {/* <Tab.Screen name="Income" component={IncomeStack} options={{ tabBarLabel: 'পয়েন্ট' }} /> */}
       <Tab.Screen name="ProductList" component={ProductStack} options={({ route }) => {
         const routeName = getFocusedRouteNameFromRoute(route);
@@ -72,6 +74,8 @@ export default function BottomTabNavigator() {
         return { tabBarLabel: 'কিনা কাটা' };
       }} />
       <Tab.Screen name="Profile" component={ProfileStack} options={{ tabBarLabel: loggedIn ? 'ড্যাশবোর্ড' : 'প্রোফাইল' }} />
+      {/* opened from the side menu and from other pages, so it has no button here */}
+      <Tab.Screen name="History" component={HistoryStack} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
       <Tab.Screen name="Bookmarks" component={BookmarkStack} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
       <Tab.Screen name="Notifications" component={NotificationStack} options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none' } }} />
 

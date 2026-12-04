@@ -9,44 +9,8 @@ import { getTotalWithdraw } from '../../db/withdraw';
 import { toBn } from '../../utils/helper';
 import AdBanner from '../../components/ads/AdBanner';
 import useAdInterstitial from '../../components/ads/AdInterstitial';
+import historyOptions from '../../navigation/historyMenu';
 import AdNative from '../../components/ads/AdNative';
-
-const historyOptions = [
-  {
-    id: 'coin', title: 'কয়েন হিস্টোরি',
-    subtitle: 'আপনার অর্জিত কয়েনের বিস্তারিত দেখুন',
-    icon: 'monetization-on', color: '#F59E0B', screen: 'CoinHistory',
-  },
- 
-  {
-    id: 'withdraw', title: 'উইথড্র হিস্টোরি',
-    subtitle: 'আপনার উত্তোলনের সব রেকর্ড',
-    icon: 'account-balance-wallet', color: '#4F46E5', screen: 'WithdrawHistory',
-  },
-
-   {
-    id: 'point', title: 'পয়েন্ট হিস্টোরি',
-    subtitle: 'গল্প পড়ে অর্জিত পয়েন্টের তালিকা',
-    icon: 'star', color: '#22C55E', screen: 'PointHistory',
-  },
-   {
-    id: 'referral', title: 'রেফারেল সিস্টেম',
-    subtitle: 'রেফারেল কোড, টিম, আয় ও আরও অনেক কিছু',
-    icon: 'people-alt', color: '#4F46E5', screen: 'Referral', tab: 'Profile',
-  },
-  {
-    id: 'order', title: 'অর্ডার হিস্টোরি',
-    subtitle: 'আপনার অর্ডারের বর্তমান অবস্থা দেখুন',
-    icon: 'inventory-2', color: '#EF4444', screen: 'OrderHistory',
-  },
-
-  {
-    id: 'all-transactions', title: 'সব লেনদেন (সার্ভার)',
-    subtitle: 'সার্ভার থেকে সর্বশেষ ২০০ উইথড্র ও রিচার্জ',
-    icon: 'cloud-sync', color: '#6366F1', screen: 'AllTransactionHistory',
-  },
-
-];
 
 const BalanceItem = ({ icon, iconColor, label, value, onPress, isVisible, mutedColor }) => {
   const animVal = useRef(new Animated.Value(0)).current;

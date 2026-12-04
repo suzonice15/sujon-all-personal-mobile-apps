@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Dimensions, Platform, ToastAndroid, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Dimensions, Platform, ToastAndroid, ActivityIndicator, Share, Alert } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import RenderHtml from 'react-native-render-html';
@@ -11,6 +11,8 @@ import { buildLine, getGroups, pickOptions } from '../../utils/cartLine';
 import { useCart } from '../../context/CartContext';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AdBanner from '../../components/ads/AdBanner';
+import { readMyReferralCode } from '../../utils/myReferral';
+import { affiliateLink, shareMessage } from '../../utils/shareProduct';
 
 const { width } = Dimensions.get('window');
 
@@ -55,6 +57,24 @@ export default function ProductDetailScreen({ route, navigation }) {
   const amount = pack ? 1 : qty;
   const freeDelivery = cartProduct.freeDeliveryLine;
 
+  const share = (code) => {
+    Share.share({ message: shareMessage(product.title, toBn(priceNum), affiliateLink(product.url, code)) })
+      .catch((error) => console.log('Share failed:', error?.message));
+  };
+
+  // the link carries the user's referral id; without one the sale cannot be counted as theirs
+  const handleShare = async () => {
+    const code = await readMyReferralCode().catch(() => '');
+    if (code) {
+      share(code);
+      return;
+    }
+    Alert.alert('রেফারেল আইডি নেই', 'লগইন করলে আপনার আইডিসহ লিংক শেয়ার হবে, তখন বিক্রি আপনার নামে ধরা যাবে।', [
+      { text: 'আইডি ছাড়াই শেয়ার', onPress: () => share('') },
+      { text: 'লগইন', onPress: () => navigation.navigate('Profile') },
+    ], { cancelable: true });
+  };
+
   const handleAddToCart = () => {
     addItem(cartProduct, amount);
     if (Platform.OS === 'android') ToastAndroid.show('কার্টে যোগ করা হয়েছে!', ToastAndroid.SHORT);
@@ -74,8 +94,16 @@ export default function ProductDetailScreen({ route, navigation }) {
 
         <View style={s.body}>
           <Text style={s.title}>{product.title}</Text>
-          {/* selectable, so a customer can copy it when asking about the product */}
-          <Text style={s.code} selectable>প্রোডাক্ট কোড: <Text style={s.codeValue}>{product.sku}</Text></Text>
+          <View style={s.codeRow}>
+            {/* selectable, so a customer can copy it when asking about the product */}
+            <Text style={s.code} selectable>প্রোডাক্ট কোড: <Text style={s.codeValue}>{product.sku}</Text></Text>
+            {!!product.url && (
+              <TouchableOpacity style={s.shareBtn} onPress={handleShare} activeOpacity={0.75} accessibilityLabel="প্রোডাক্ট শেয়ার করুন">
+                <MaterialIcons name="share" size={16} color="#4F46E5" />
+                <Text style={s.shareText}>শেয়ার</Text>
+              </TouchableOpacity>
+            )}
+          </View>
 
           <View style={s.priceSection}>
             <View style={s.priceMain}>
@@ -216,8 +244,10 @@ const styles = (colors) => StyleSheet.create({
   body: { padding: 16 },
 
   title: { fontSize: 20, fontWeight: 'bold', color: '#1F2937', lineHeight: 28 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 },
+  shareBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#EEF2FF', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 7 },
+  shareText: { fontSize: 13, fontWeight: '800', color: '#4F46E5' },
   code: {
-    alignSelf: 'flex-start', marginTop: 8,
     fontSize: 12, color: '#6B7280',
     backgroundColor: '#F3F4F6', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4,
   },

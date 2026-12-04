@@ -7,6 +7,13 @@ export const getTotalWithdraw = async () => {
   return res.rows.item(0).total || 0;
 };
 
+// asked for but not yet approved: the coins are already off the balance
+export const getPendingWithdraw = async () => {
+  const db = await getDB();
+  const [res] = await db.executeSql("SELECT SUM(amount) as total FROM withdraw_history WHERE status = 'pending'");
+  return res.rows.item(0).total || 0;
+};
+
 export const addWithdrawRecord = async ({
   type = 'withdraw',
   method,

@@ -4,6 +4,8 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from 'react-native-paper';
 import { getLoggedInUser, logoutUser } from '../db/auth';
 import { subscribe } from '../utils/events';
+import historyMenu from './historyMenu';
+import { readMyReferralCode } from '../utils/myReferral';
 import { apps_title, developer_id, published_app_slug } from '../config/url';
 
 const menu = [
@@ -31,6 +33,18 @@ export default function DrawerMenuScreen({ navigation }) {
     return () => { mounted = false; unsub(); };
   }, []);
 
+  const openHistory = (item) => {
+    navigation.closeDrawer();
+    // initial: false keeps the tab's first page underneath, so back goes there
+    navigation.navigate('Main', { screen: item.tab || 'History', params: { screen: item.screen, initial: false } });
+  };
+
+  // the page with all the histories and balances
+  const openHistoryHome = () => {
+    navigation.closeDrawer();
+    navigation.navigate('Main', { screen: 'History', params: { screen: 'HistoryMain', pop: true } });
+  };
+
   const handlePress = async (item) => {
     if (item.screen) {
       navigation.closeDrawer();
@@ -39,12 +53,13 @@ export default function DrawerMenuScreen({ navigation }) {
         : { screen: item.screen };
       navigation.navigate('Main', params);
     } else if (item.action === 'share') {
+      const code = await readMyReferralCode();
       await Share.share({
   message: `${apps_title}
 অ্যাপটি ডাউনলোড করুন:
 https://play.google.com/store/apps/details?id=${published_app_slug}${
-    user?.referral_code
-      ? `\n\nরেফারেল কোড: ${user.referral_code}`
+    code
+      ? `\n\nরেফারেল কোড: ${code}`
       : ""
   }`,
 });
@@ -74,6 +89,20 @@ https://play.google.com/store/apps/details?id=${published_app_slug}${
       </View>
 
       <View style={s.menuContainer}>
+        <Text style={s.sectionTitle}>হিস্টোরি</Text>
+        {historyMenu.map((item) => (
+          <TouchableOpacity key={item.id} style={s.menuItem} onPress={() => openHistory(item)}>
+            <MaterialIcons name={item.icon} size={20} color={item.color} />
+            <Text style={s.menuText}>{item.title}</Text>
+          </TouchableOpacity>
+        ))}
+
+        <TouchableOpacity style={s.menuItem} onPress={openHistoryHome}>
+          <MaterialIcons name="history" size={20} color={colors.text} />
+          <Text style={s.menuText}>হিস্টোরি</Text>
+        </TouchableOpacity>
+
+        <Text style={[s.sectionTitle, s.sectionGap]}>অন্যান্য</Text>
         {menu.map((item, index) => (
           <TouchableOpacity key={index} style={s.menuItem} onPress={() => handlePress(item)}>
             <MaterialIcons name={item.icon} size={20} color={colors.text} />
@@ -108,7 +137,9 @@ const styles = (colors) => StyleSheet.create({
   avatarText: { fontSize: 24, fontWeight: 'bold', color: colors.primary },
   userName: { fontSize: 17, fontWeight: '700', color: colors.headerColor },
   userEmail: { fontSize: 12, color: colors.headerColor, marginTop: 2 },
-  menuContainer: { paddingHorizontal: 20, paddingTop: 15 },
+  menuContainer: { paddingHorizontal: 20, paddingTop: 15, paddingBottom: 24 },
+  sectionTitle: { fontSize: 12, fontWeight: '700', color: colors.text, opacity: 0.5, marginBottom: 2 },
+  sectionGap: { marginTop: 14 },
   menuItem: {
     flexDirection: 'row', alignItems: 'center',
     paddingVertical: 10,

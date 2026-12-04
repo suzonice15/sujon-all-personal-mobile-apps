@@ -28,6 +28,7 @@ import { claimDailyCoinPending } from './src/db/claims';
 import { showLocalNotification } from './src/utils/localNotifications';
 import { getLastClaimTime, getLastSyncAt, setLastSyncAt, getLastVisitDate, setLastVisitDate } from './src/db/settings';
 import { saveAppSettings, getAppSettingInt } from './src/db/appSettings';
+import { runWhenDue } from './src/db/apiTimes';
 import { getAppInfo, trackVisitor } from './src/api/homeApi';
 import { consolidateCoinHistory } from './src/db/coins';
 import { consolidatePointHistory } from './src/db/earnings';
@@ -124,14 +125,11 @@ function AppInner() {
           }
         }
        
-        getAppInfo()
-          .then((info) => {
-            if (info?.data) {
-              return saveAppSettings(info.data);
-            }
-            console.log('App info response missing data:', info);
-          })
-          .catch((e) => console.log('App info fetch failed:', e.message));
+        runWhenDue('app_info', async () => {
+          const info = await getAppInfo();
+          if (!info?.data) throw new Error('App info response missing data');
+          await saveAppSettings(info.data);
+        }).catch((e) => console.log('App info fetch failed:', e.message));
 
         try {
           const today = new Date().toDateString();

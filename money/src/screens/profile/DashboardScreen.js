@@ -1,5 +1,5 @@
-import React, { useState, useCallback, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Animated, ActivityIndicator } from 'react-native';
+import React, { useState, useCallback } from 'react';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from 'react-native-paper';
@@ -12,20 +12,12 @@ import { getTodayEarnings, getDeviceId } from '../../db/earnings';
 import { getTodayCoins, getTodayCoinHistoryCount, getTodayCommission } from '../../db/coins';
 import { getPendingCount } from '../../db/claims';
 import { getPendingBoxesCount } from '../../db/adBoxes';
-import { getTotalWithdraw } from '../../db/withdraw';
 import { toBn } from '../../utils/helper';
 import AdBanner from '../../components/ads/AdBanner';
-import useAdInterstitial from '../../components/ads/AdInterstitial';
-
-const quickActions = [
-  { icon: 'menu-book', label: 'গল্প', color: '#6366F1', tab: 'Home' },
-  { icon: 'quiz', label: 'কুইজ', color: '#22C55E', tab: 'Quize' },
-  { icon: 'inventory-2', label: 'অর্ডার', color: '#EF4444', screen: 'OrderHistory', tab: 'History' },
-  { icon: 'monetization-on', label: 'উইথড্র', color: '#F59E0B', screen: 'WithdrawHistory', tab: 'History' },
-  { icon: 'monetization-on', label: 'কয়েন', color: '#F59E0B', screen: 'CoinHistory', tab: 'History' },
-  { icon: 'star', label: 'পয়েন্ট', color: '#22C55E', screen: 'PointHistory', tab: 'History' },
-  { icon: 'shopping-bag', label: 'কিনা কাটা', color: '#EC4899', screen: 'ProductList', tab: 'ProductList' },
-];
+import EarningBoxes from '../../components/home/EarningBoxes';
+import useEarnings from '../../hooks/useEarnings';
+import ReferralCodeCard from '../../components/profile/ReferralCodeCard';
+import TransferPasswordModal from '../../components/profile/TransferPasswordModal';
 
 export default function DashboardScreen({ navigation }) {
   const { colors } = useTheme();
@@ -38,80 +30,11 @@ export default function DashboardScreen({ navigation }) {
   const [todayCoins, setTodayCoins] = useState(0);
   const [pendingCount, setPendingCount] = useState(0);
   const [pendingBoxes, setPendingBoxes] = useState(0);
-  const [totalWithdraw, setTotalWithdraw] = useState(0);
   const [deviceId, setDeviceId] = useState('');
-  const [visible, setVisible] = useState({ coin: false, point: false, income: false, withdraw: false });
-  const timers = useRef({});
-  const pendingKey = useRef(null);
-  const { showAd: showInterstitial, isClosed } = useAdInterstitial();
-
-  useEffect(() => {
-    if (isClosed && pendingKey.current) {
-      doToggle(pendingKey.current);
-      pendingKey.current = null;
-    }
-  }, [isClosed]);
-
-  const doToggle = (key) => {
-    if (timers.current[key]) clearTimeout(timers.current[key]);
-    setVisible((prev) => {
-      const newVal = !prev[key];
-      if (newVal) {
-        timers.current[key] = setTimeout(() => {
-          setVisible((p) => ({ ...p, [key]: false }));
-        }, 30000);
-      }
-      return { ...prev, [key]: newVal };
-    });
-  };
-
-  const toggleVisibility = (key) => {
-    if (visible[key]) {
-      doToggle(key);
-      return;
-    }
-    if (!showInterstitial()) {
-      doToggle(key);
-    } else {
-      pendingKey.current = key;
-    }
-  };
-
-  const BalanceItem = ({ icon, iconColor, label, value, onPress, isVisible, mutedColor }) => {
-    const animVal = useRef(new Animated.Value(0)).current;
-
-    React.useEffect(() => {
-      Animated.timing(animVal, {
-        toValue: isVisible ? 1 : 0, duration: 250, useNativeDriver: true,
-      }).start();
-    }, [isVisible]);
-
-    const labelOpacity = animVal.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1, 0] });
-    const amountOpacity = animVal.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 0, 1] });
-    const labelTranslate = animVal.interpolate({ inputRange: [0, 1], outputRange: [0, -20] });
-    const amountTranslate = animVal.interpolate({ inputRange: [0, 1], outputRange: [20, 0] });
-
-    return (
-      <View style={s.balanceItem}>
-        <MaterialIcons name={icon} size={20} color={iconColor} />
-        <TouchableOpacity onPress={onPress} activeOpacity={0.7} style={s.toggleArea}>
-          <Animated.Text
-            style={[s.labelText, { color: mutedColor, opacity: labelOpacity, transform: [{ translateX: labelTranslate }] }]}
-          >
-            {label}
-          </Animated.Text>
-          <Animated.Text
-            style={[s.amountText, { color: iconColor, opacity: amountOpacity, transform: [{ translateX: amountTranslate }], position: 'absolute' }]}
-          >
-            {value}
-          </Animated.Text>
-        </TouchableOpacity>
-      </View>
-    );
-  };
-  const { total: totalPts, refreshPoints } = usePoints();
-  const { total: totalCoins, refreshCoins } = useCoins();
-  const { syncing, syncMsg, handleSync } = useSyncWithCooldown();
+  const { refreshPoints } = usePoints();
+  const { refreshCoins } = useCoins();
+  const { summary } = useEarnings();
+  const { syncing, syncMsg, handleSync, transferMsg, passwordApps, passwordError, transferring, submitPassword, closePassword } = useSyncWithCooldown();
 
   useFocusEffect(useCallback(() => {
     setChecking(true);
@@ -131,7 +54,6 @@ export default function DashboardScreen({ navigation }) {
     setTodayCommission(await getTodayCommission());
     setPendingCount(await getPendingCount());
     setPendingBoxes(await getPendingBoxesCount());
-    setTotalWithdraw(await getTotalWithdraw());
     setChecking(false);
   };
 
@@ -143,11 +65,6 @@ export default function DashboardScreen({ navigation }) {
   };
 
   if (checking) return null;
-
-  const go = (item) => {
-    if (item.screen) navigation.navigate(item.tab, { screen: item.screen });
-    else navigation.navigate(item.tab);
-  };
 
   return (
     <SafeAreaView style={s.container}>
@@ -178,46 +95,12 @@ export default function DashboardScreen({ navigation }) {
           </View>
         </View>
 
-        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 12 }}>
-          <View style={s.balanceCard}>
-          <View style={s.balanceHeader}>
-            <MaterialIcons name="account-balance-wallet" size={16} color="#6366F1" />
-            <Text style={s.balanceHeaderText}>মোট ব্যালেন্স</Text>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 12, paddingBottom: 16 }}>
+          <View style={s.earnings}>
+            <EarningBoxes summary={summary} navigation={navigation} />
           </View>
-          <View style={s.balanceRow}>
-            <BalanceItem
-              icon="monetization-on" iconColor="#F59E0B"
-              label="কয়েন দেখুন" value={toBn(totalCoins)}
-              isVisible={visible.coin}
-              onPress={() => toggleVisibility('coin')}
-              mutedColor={colors.muted || '#9CA3AF'}
-            />
-            <View style={[s.balanceVr, { backgroundColor: colors.muted || '#E5E7EB' }]} />
-            <BalanceItem
-              icon="star" iconColor="#22C55E"
-              label="পয়েন্ট দেখুন" value={toBn(totalPts)}
-              isVisible={visible.point}
-              onPress={() => toggleVisibility('point')}
-              mutedColor={colors.muted || '#9CA3AF'}
-            />
-            <View style={[s.balanceVr, { backgroundColor: colors.muted || '#E5E7EB' }]} />
-            <BalanceItem
-              icon="account-balance-wallet" iconColor="#EF4444"
-              label="উইথড্র দেখুন" value={toBn(totalWithdraw)}
-              isVisible={visible.withdraw}
-              onPress={() => toggleVisibility('withdraw')}
-              mutedColor={colors.muted || '#9CA3AF'}
-            />
-            <View style={[s.balanceVr, { backgroundColor: colors.muted || '#E5E7EB' }]} />
-            <BalanceItem
-              icon="trending-up" iconColor="#6366F1"
-              label="সম্ভাব্য আয় দেখুন" value={`${toBn(Math.floor(totalCoins / 100))}৳`}
-              isVisible={visible.income}
-              onPress={() => toggleVisibility('income')}
-              mutedColor={colors.muted || '#9CA3AF'}
-            />
-          </View>
-        </View>
+
+          <ReferralCodeCard />
 
         <View style={[s.grid, { flexWrap: 'nowrap' }]}>
           <View style={[s.gridCard, { backgroundColor: '#D1FAE5' }]}>
@@ -267,6 +150,13 @@ export default function DashboardScreen({ navigation }) {
           </View>
         )}
 
+        {!!transferMsg && (
+          <View style={{ paddingHorizontal: 4, marginTop: 2, marginLeft: 4 }}>
+            <Text style={{ fontSize: 12, color: '#D97706' }}>{transferMsg}</Text>
+          </View>
+        )}
+        <TransferPasswordModal apps={passwordApps} error={passwordError} busy={transferring} onSubmit={submitPassword} onClose={closePassword} />
+
         <TouchableOpacity style={s.referBtn} onPress={() => navigation.navigate('Referral')} activeOpacity={0.7}>
           <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: '#4F46E515', justifyContent: 'center', alignItems: 'center' }}>
             <MaterialIcons name="people-alt" size={20} color="#4F46E5" />
@@ -310,20 +200,6 @@ export default function DashboardScreen({ navigation }) {
         
 
        
-        <View style={s.menuSection}>
-          <Text style={s.menuTitle}>দ্রুত লিংক</Text>
-          <View style={s.menuGrid}>
-            {quickActions.map((item, i) => (
-              <TouchableOpacity key={i} style={s.menuCard} onPress={() => go(item)} activeOpacity={0.7}>
-                <View style={[s.menuIcon, { backgroundColor: item.color + '15' }]}>
-                  <MaterialIcons name={item.icon} size={24} color={item.color} />
-                </View>
-                <Text style={s.menuLabel}>{item.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
         {!user ? (
           <View style={s.guestBox}>
             <Text style={s.guestText}>লগইন করে আপনার অগ্রগতি ট্র্যাক করুন</Text>
@@ -368,22 +244,7 @@ const styles = (colors) => StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
     justifyContent: 'center', alignItems: 'center',
   },
-  balanceCard: {
-    backgroundColor: colors.surface, marginTop: 12,
-    borderRadius: 16, padding: 16,
-    elevation: 0, shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08, shadowRadius: 6,
-  },
-  balanceHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
-  balanceHeaderText: { fontSize: 12, color: colors.muted, fontWeight: '600' },
-  balanceRow: { flexDirection: 'row', alignItems: 'center' },
-  balanceItem: { alignItems: 'center', flex: 1 },
-  toggleArea: { marginTop: 6, minHeight: 22, justifyContent: 'center', alignItems: 'center' },
-  amountText: { fontSize: 16, fontWeight: 'bold', color: colors.text },
-  labelText: { fontSize: 12, fontWeight: '500', color: colors.muted },
-  balanceValue: { fontSize: 22, fontWeight: 'bold', color: colors.text },
-  balanceLabel: { fontSize: 11, color: colors.muted, fontWeight: '500' },
-  balanceVr: { width: 1, height: 36, backgroundColor: colors.muted + '30' },
+  earnings: { marginTop: 12 },
   grid: {
     flexDirection: 'row', flexWrap: 'wrap',
     marginTop: 10, gap: 8,
@@ -410,15 +271,6 @@ const styles = (colors) => StyleSheet.create({
     paddingHorizontal: 6,
   },
   badgeText: { fontSize: 10, fontWeight: '700', color: '#fff' },
-  menuGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  menuCard: {
-    width: '23%', backgroundColor: colors.surface, borderRadius: 12,
-    padding: 10, alignItems: 'center', gap: 4,
-    elevation: 0, shadowColor: '#000', shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.04, shadowRadius: 4,
-  },
-  menuIcon: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  menuLabel: { fontSize: 11, fontWeight: '600', color: colors.text },
   sectionTitle: {
     fontSize: 15, fontWeight: '700', color: colors.text,
     marginHorizontal: 16, marginTop: 24, marginBottom: 12,

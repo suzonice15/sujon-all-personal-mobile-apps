@@ -28,21 +28,15 @@ export default function FeaturedProductsCarousel({ navigation }) {
 
   return (
     <View style={s.section}>
-      {/* <View style={s.header}>
-        <View>
-          <Text style={s.title}>নতুন পণ্য</Text>
-          <Text style={s.subtitle}>পছন্দের পণ্যটি দেখে নিন</Text>
+      {products.length > 0 && (
+        <View style={s.header}>
+          <Text style={s.title}>পণ্য বিক্রি করে আয়</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('ProductList')} style={s.viewAll} activeOpacity={0.7}>
+            <Text style={s.viewAllText}>সব দেখুন</Text>
+            <MaterialIcons name="arrow-forward" size={15} color={colors.primary} />
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={() => navigation.navigate('ProductList')}
-          style={s.viewAll}
-          activeOpacity={0.7}
-        >
-          <Text style={s.viewAllText}>সব দেখুন</Text>
-          <MaterialIcons name="arrow-forward" size={16} color={colors.primary} />
-        </TouchableOpacity>
-      </View> */}
+      )}
 
       {!products.length && loading && <ActivityIndicator color={colors.primary} style={s.status} />}
       {!products.length && !loading && failed && (
@@ -94,32 +88,25 @@ export default function FeaturedProductsCarousel({ navigation }) {
 
 const styles = (colors) => StyleSheet.create({
   section: {
-    marginBottom: 20,
-    marginTop: 0,
+    marginBottom: 12,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
-    paddingHorizontal: 2,
+    marginBottom: 6,
+    paddingHorizontal: 4,
   },
   title: {
     color: colors.onSurface,
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: '700',
-  },
-  subtitle: {
-    color: colors.onSurface,
-    fontSize: 12,
-    marginTop: 3,
-    opacity: 0.65,
   },
   viewAll: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
-    paddingVertical: 7,
+    gap: 3,
+    paddingVertical: 4,
     paddingLeft: 10,
   },
   viewAllText: {
@@ -139,11 +126,11 @@ const styles = (colors) => StyleSheet.create({
   list: {
     paddingVertical: 3,
     paddingRight: 4,
-    gap: 12,
+    gap: 10,
   },
   productCard: {
-    width: 180,
-    borderRadius: 18,
+    width: 148,
+    borderRadius: 14,
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: 'rgba(120,120,140,0.16)',
@@ -154,7 +141,7 @@ const styles = (colors) => StyleSheet.create({
   },
   imageWrap: {
     aspectRatio: 1,
-    borderRadius: 13,
+    borderRadius: 10,
     overflow: 'hidden',
     backgroundColor: '#F1F2F4',
   },
@@ -177,17 +164,17 @@ const styles = (colors) => StyleSheet.create({
     fontWeight: '800',
   },
   details: {
-    paddingHorizontal: 11,
-    paddingTop: 10,
-    paddingBottom: 12,
+    paddingHorizontal: 9,
+    paddingTop: 7,
+    paddingBottom: 9,
   },
   productName: {
     color: colors.onSurface,
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '700',
-    lineHeight: 20,
+    lineHeight: 17,
     // room for two lines even when the title is short, so all cards are equally tall
-    height: 40,
+    height: 34,
   },
   seller: {
     color: colors.onSurface,
@@ -199,22 +186,24 @@ const styles = (colors) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 10,
+    flexWrap: 'wrap',
+    gap: 3,
+    marginTop: 6,
   },
   price: {
     color: colors.primary,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '800',
   },
   commissionChip: {
     backgroundColor: 'rgba(5,150,105,0.12)',
     borderRadius: 10,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    paddingHorizontal: 5,
+    paddingVertical: 2,
   },
   commission: {
     color: '#059669',
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '800',
   },
 });

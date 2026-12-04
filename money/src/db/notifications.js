@@ -1,19 +1,25 @@
 import { getDB } from './db';
 import { api_url, apps_slug } from '../config/url';
+import { runWhenDue } from './apiTimes';
 
-export const fetchNotifications = async () => {
+// Saves the server's notifications. Asked when due (see apiTimes), or at once with `force`.
+const download = async () => {
+  const res = await fetch(`${api_url}/notifications?slug=${apps_slug}`);
+  const json = await res.json();
+  if (!json.notifications || !Array.isArray(json.notifications)) throw new Error('Bad notification answer');
+
+  const db = await getDB();
+  for (const n of json.notifications) {
+    await db.executeSql(
+      'INSERT OR IGNORE INTO notifications (id, title, body, type, created_at) VALUES (?, ?, ?, ?, ?)',
+      [n.id, n.title, n.body || '', n.type || 'general', n.created_at || new Date().toISOString()]
+    );
+  }
+};
+
+export const fetchNotifications = async ({ force = false } = {}) => {
   try {
-    const res = await fetch(`${api_url}/notifications?slug=${apps_slug}`);
-    const json = await res.json();
-    if (!json.notifications || !Array.isArray(json.notifications)) return;
-
-    const db = await getDB();
-    for (const n of json.notifications) {
-      await db.executeSql(
-        'INSERT OR IGNORE INTO notifications (id, title, body, type, created_at) VALUES (?, ?, ?, ?, ?)',
-        [n.id, n.title, n.body || '', n.type || 'general', n.created_at || new Date().toISOString()]
-      );
-    }
+    await runWhenDue('notifications', download, { force });
   } catch (e) {
     console.log('fetchNotifications error:', e.message);
   }

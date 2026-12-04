@@ -3,7 +3,7 @@ import { CommonActions } from '@react-navigation/native';
 const TAB_ROOTS = {
   Home: 'HomeScreen',
   Quize: 'QuizeMain',
-  History: 'HistoryMain',
+  CompetitionTab: 'Competition',
   ProductList: 'ProductList',
   Profile: 'Dashboard',
 };

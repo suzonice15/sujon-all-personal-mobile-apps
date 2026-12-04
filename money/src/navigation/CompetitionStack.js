@@ -1,0 +1,39 @@
+import React from 'react';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useNavigation } from '@react-navigation/native';
+import { useTheme } from 'react-native-paper';
+import { getHeaderOptions } from './headerOptions';
+
+import CompetitionMenuScreen from '../screens/competition/CompetitionMenuScreen';
+import QuizCompetitionScreen from '../screens/competition/QuizCompetitionScreen';
+import QuizCompetitionPlayScreen from '../screens/competition/QuizCompetitionPlayScreen';
+import QuizCompetitionResultScreen from '../screens/competition/QuizCompetitionResultScreen';
+import ProductCompetitionScreen from '../screens/competition/ProductCompetitionScreen';
+import QuizLeaderboardScreen from '../screens/competition/QuizLeaderboardScreen';
+import QuizHistoryScreen from '../screens/competition/QuizHistoryScreen';
+import ProductLeaderboardScreen from '../screens/competition/ProductLeaderboardScreen';
+import ProductHistoryScreen from '../screens/competition/ProductHistoryScreen';
+import QuizDayDetailScreen from '../screens/competition/QuizDayDetailScreen';
+
+const Stack = createNativeStackNavigator();
+
+export default function CompetitionStack() {
+  const navigation = useNavigation();
+  const { colors } = useTheme();
+  const headerOpts = getHeaderOptions(colors, { showMenu: true, navigation });
+
+  return (
+    <Stack.Navigator screenOptions={{ ...headerOpts, headerShown: true }}>
+      <Stack.Screen name="Competition" component={CompetitionMenuScreen} options={{ title: 'প্রতিযোগিতা' }} />
+      <Stack.Screen name="QuizCompetition" component={QuizCompetitionScreen} options={{ title: 'কুইজ প্রতিযোগিতা' }} />
+      <Stack.Screen name="QuizCompetitionPlay" component={QuizCompetitionPlayScreen} options={{ title: 'প্রতিযোগিতা চলছে', gestureEnabled: false }} />
+      <Stack.Screen name="QuizCompetitionResult" component={QuizCompetitionResultScreen} options={{ title: 'আমার ফলাফল' }} />
+      <Stack.Screen name="QuizLeaderboard" component={QuizLeaderboardScreen} options={{ title: 'সবার র‍্যাঙ্কিং' }} />
+      <Stack.Screen name="QuizDayDetail" component={QuizDayDetailScreen} options={{ title: 'আমার উত্তর' }} />
+      <Stack.Screen name="ProductLeaderboard" component={ProductLeaderboardScreen} options={{ title: 'সবার র‍্যাঙ্কিং' }} />
+      <Stack.Screen name="ProductHistory" component={ProductHistoryScreen} options={{ title: 'আগের প্রতিযোগিতার ফলাফল' }} />
+      <Stack.Screen name="QuizHistory" component={QuizHistoryScreen} options={{ title: 'আগের প্রতিযোগিতার ফলাফল' }} />
+      <Stack.Screen name="ProductCompetition" component={ProductCompetitionScreen} options={{ title: 'পণ্য বিক্রির প্রতিযোগিতা' }} />
+    </Stack.Navigator>
+  );
+}

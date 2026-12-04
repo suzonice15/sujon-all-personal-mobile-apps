@@ -4,6 +4,19 @@ import { syncCoinsToServer, syncPointsToServer } from '../db/sync';
 import { saveReferralCache, insertReferralCommissions } from '../db/referral';
 import { getReferralInfo, getReferralHistory, getLeaderboard, getReferralCommissions, markCommissionsMoved } from '../api/userApi';
 import { getDeviceId } from '../db/earnings';
+import { transferFromOtherApps } from '../db/transfer';
+import { useCoins } from '../context/CoinsContext';
+import { usePoints } from '../context/PointsContext';
+import { toBn } from '../utils/helper';
+
+// what to tell about coins brought from the other apps
+const transferText = (result) => {
+  if (result?.status === 'login') return 'অন্য অ্যাপের কয়েন আনতে একবার লগআউট করে আবার লগইন করুন';
+  const parts = [];
+  if (result?.coins) parts.push(`${toBn(result.coins)} কয়েন`);
+  if (result?.points) parts.push(`${toBn(result.points)} পয়েন্ট`);
+  return parts.length ? `অন্য অ্যাপ থেকে ${parts.join(' ও ')} এসেছে` : '';
+};
 
 const FIVE_MINUTES = 5 * 60 * 1000;
 
@@ -11,6 +24,39 @@ export default function useSyncWithCooldown() {
   const [syncing, setSyncing] = useState(false);
   const [syncMsg, setSyncMsg] = useState(null);
   const intervalRef = useRef(null);
+  const { refreshCoins } = useCoins();
+  const { refreshPoints } = usePoints();
+  // the apps whose password is wanted; null while nothing is asked
+  const [passwordApps, setPasswordApps] = useState(null);
+  const [passwordError, setPasswordError] = useState('');
+  const [transferring, setTransferring] = useState(false);
+  const [transferMsg, setTransferMsg] = useState('');
+
+  const transfer = useCallback(async (password) => {
+    const result = await transferFromOtherApps(password);
+    if (result.coins || result.points) await Promise.all([refreshCoins(), refreshPoints()]);
+    setTransferMsg(transferText(result));
+    return result;
+  }, [refreshCoins, refreshPoints]);
+
+  const submitPassword = useCallback(async (password) => {
+    setTransferring(true);
+    setPasswordError('');
+    try {
+      const result = await transfer(password);
+      if (result.wrongPassword) setPasswordError('পাসওয়ার্ড মেলেনি');
+      else setPasswordApps(result.needPassword?.length ? result.needPassword : null);
+    } catch (error) {
+      console.log('Transfer failed:', error?.message);
+      setPasswordError('আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন');
+    }
+    setTransferring(false);
+  }, [transfer]);
+
+  const closePassword = useCallback(() => {
+    setPasswordApps(null);
+    setPasswordError('');
+  }, []);
 
   const formatCooldown = (ms) => {
     const totalSec = Math.ceil(ms / 1000);
@@ -103,6 +149,15 @@ export default function useSyncWithCooldown() {
       }
     }
 
+    // after this app's own records are up: the other apps' coins come down
+    setTransferMsg('');
+    try {
+      const result = await transfer();
+      if (result.needPassword?.length) setPasswordApps(result.needPassword);
+    } catch (error) {
+      console.log('Transfer failed:', error?.message);
+    }
+
     const total = (coinResult.synced || 0) + (pointResult.synced || 0);
     await setLastSyncAt();
 
@@ -114,7 +169,7 @@ export default function useSyncWithCooldown() {
     setSyncing(false);
 
     startCountdown();
-  }, [startCountdown]);
+  }, [startCountdown, transfer]);
 
-  return { syncing, syncMsg, handleSync };
+  return { syncing, syncMsg, handleSync, transferMsg, passwordApps, passwordError, transferring, submitPassword, closePassword };
 }

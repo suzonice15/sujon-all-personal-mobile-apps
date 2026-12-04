@@ -72,7 +72,7 @@ export default function NotificationsScreen() {
 
   const load = async () => {
     const db = await getDB();
-    await refresh();
+    await refresh({ force: true });
     const [res] = await db.executeSql(
       'SELECT * FROM notifications ORDER BY created_at DESC'
     );

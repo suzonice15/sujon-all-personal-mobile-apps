@@ -10,6 +10,7 @@ import { fetchDistricts } from '../../data/districts';
 import AdBanner from '../../components/ads/AdBanner';
 import useAdInterstitial from '../../components/ads/AdInterstitial';
 import { apps_title } from '../../config/url';
+import { readMyReferralCode } from '../../utils/myReferral';
 
 const GENDERS = [
   { label: 'পুরুষ', value: 'male', icon: 'man' },
@@ -59,6 +60,7 @@ export default function RegisterScreen({ navigation }) {
   const [showPass, setShowPass] = useState(false);
   const [districtSearch, setDistrictSearch] = useState('');
   const [existingUser, setExistingUser] = useState(null);
+  const [myCode, setMyCode] = useState('');
   const [checking, setChecking] = useState(true);
   const [errors, setErrors] = useState({});
   const [registered, setRegistered] = useState(null);
@@ -84,6 +86,7 @@ export default function RegisterScreen({ navigation }) {
       setAddress(user.address || '');
       setReferralCode('');
       setExistingUser(user);
+      readMyReferralCode().then(setMyCode).catch(() => {});
     }
     setChecking(false);
   };
@@ -174,7 +177,7 @@ export default function RegisterScreen({ navigation }) {
               { label: 'লিঙ্গ', value: GENDERS.find(g => g.value === existingUser.gender)?.label || existingUser.gender, icon: 'wc' },
               { label: 'জেলা', value: selectedDistrict?.name || '–', icon: 'location-on' },
               { label: 'ঠিকানা', value: existingUser.address || '–', icon: 'home' },
-              existingUser.referral_code ? { label: 'রেফারেল কোড', value: existingUser.referral_code, icon: 'card-giftcard' } : null,
+              myCode ? { label: 'রেফারেল কোড', value: myCode, icon: 'card-giftcard' } : null,
             ].filter(Boolean).map((row, i) => (
               <View key={i} style={[s.infoRow, i > 0 && s.infoRowBorder]}>
                 <MaterialIcons name={row.icon} size={18} color={colors.primary} style={{ marginRight: 10, opacity: 0.8 }} />

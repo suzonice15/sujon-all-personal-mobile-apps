@@ -10,72 +10,88 @@ import { isOnline, toBn } from '../../utils/helper';
 import AdBanner from '../../components/ads/AdBanner';
 import useAdInterstitial from '../../components/ads/AdInterstitial';
 
+const TEAL = '#0F766E';
+const SUCCESS = '#15803D';
+// the most the server sends
+const SERVER_LIMIT = 200;
+
+// one is chosen at a time, so "সব" always shows everything
 const tabs = [
-  { id: 'all', label: 'সব', icon: 'receipt-long' },
-  { id: 'withdraw', label: 'উইথড্র', icon: 'phone-iphone' },
-  { id: 'recharge', label: 'রিচার্জ', icon: 'sim-card' },
+  { id: 'all', label: 'সব' },
+  { id: 'today', label: 'আজকের' },
+  { id: 'withdraw', label: 'উইথড্র' },
+  { id: 'recharge', label: 'রিচার্জ' },
 ];
 
 const statusConfig = {
-  pending: { label: 'প্রক্রিয়াধীন', color: '#F59E0B', icon: 'hourglass-empty' },
-  approved: { label: 'সফল', color: '#22C55E', icon: 'check-circle' },
-  rejected: { label: 'ব্যর্থ', color: '#EF4444', icon: 'cancel' },
+  pending: { label: 'প্রক্রিয়াধীন', color: '#D97706' },
+  approved: { label: 'সফল', color: SUCCESS },
+  rejected: { label: 'ব্যর্থ', color: '#DC2626' },
 };
 
-const formatDateTime = (dt) => {
-  if (!dt) return { date: '', time: '' };
-  const d = new Date(dt.replace(' ', 'T'));
-  if (isNaN(d.getTime())) return { date: dt.split(' ')[0] || '', time: dt.split(' ')[1] || '' };
-  const months = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলা', 'আগ', 'সেপ্ট', 'অক্টো', 'নভে', 'ডিসে'];
-  const day = d.getDate();
-  const month = months[d.getMonth()];
-  const year = d.getFullYear();
-  let hours = d.getHours();
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12 || 12;
-  const mins = String(d.getMinutes()).padStart(2, '0');
-  return {
-    date: `${day} ${month}, ${year}`,
-    time: `${toBn(String(hours).padStart(2, '0'))}:${toBn(mins)} ${ampm}`,
-  };
+// the same colours, lighter, so they can be read on the dark theme
+const ON_DARK = {
+  '#15803D': '#4ADE80', '#D97706': '#FBBF24', '#DC2626': '#F87171', '#2563EB': '#60A5FA',
+  '#E2136E': '#F472B6', '#EA580C': '#FB923C', '#7C3AED': '#A78BFA', '#0F766E': '#2DD4BF',
 };
 
+const METHODS = {
+  bkash: { label: 'বিকাশ', color: '#E2136E' },
+  nagad: { label: 'নগদ', color: '#EA580C' },
+  rocket: { label: 'রকেট', color: '#7C3AED' },
+};
+
+const SIMS = { grameenphone: 'গ্রামীণফোন', robl: 'রবি', banglalink: 'বাংলালিংক', teletalk: 'টেলিটক' };
+
+const MONTHS = ['জানু', 'ফেব্রু', 'মার্চ', 'এপ্রি', 'মে', 'জুন', 'জুলা', 'আগ', 'সেপ্ট', 'অক্টো', 'নভে', 'ডিসে'];
+
+// the server sends "2026-08-11T16:03:00.000000Z"; the phone's own date and time are shown
+const toDate = (value) => {
+  const date = new Date(String(value || '').replace(' ', 'T'));
+  return isNaN(date.getTime()) ? null : date;
+};
+
+const isToday = (value) => toDate(value)?.toDateString() === new Date().toDateString();
+
+const formatDateTime = (value) => {
+  const date = toDate(value);
+  if (!date) return '';
+  const time = `${date.getHours() % 12 || 12}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return `${toBn(date.getDate())} ${MONTHS[date.getMonth()]} ${toBn(date.getFullYear())}, ${toBn(time)} ${date.getHours() >= 12 ? 'PM' : 'AM'}`;
+};
+
+// the server already hides the middle of a number; this keeps it hidden with an older server too
 const maskAccount = (acc) => {
   if (!acc) return '';
   if (acc.length <= 4) return acc;
   const prefix = acc.slice(0, 3);
   const suffix = acc.slice(-4);
-  const mid = '*'.repeat(Math.min(acc.length - 7, 5));
+  const mid = '*'.repeat(Math.max(0, Math.min(acc.length - 7, 5)));
   return `${prefix}${mid}${suffix}`;
 };
 
-const getMethodLabel = (item) => {
+const describe = (item) => {
   if (item.type === 'recharge') {
-    const simMap = {
-      grameenphone: 'গ্রামীণফোন', robl: 'রবি', banglalink: 'বাংলালিংক', teletalk: 'টেলিটক',
-    };
-    return simMap[item.method] || item.method || 'রিচার্জ';
+    return { icon: 'sim-card', color: '#2563EB', label: `${SIMS[item.method] || item.method || 'মোবাইল'} রিচার্জ` };
   }
-  const methodMap = { bkash: 'বিকাশ', nagad: 'নগদ', rocket: 'রকেট' };
-  return methodMap[item.method] || item.method || 'উইথড্র';
+  const method = METHODS[item.method];
+  const name = method?.label || item.method;
+  return { icon: 'account-balance-wallet', color: method?.color || TEAL, label: name ? `${name} উইথড্র` : 'উইথড্র' };
 };
 
-const getTodayStr = () => {
-  const d = new Date();
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-};
+const sumOf = (records, status) => records.reduce((sum, r) => sum + (r.status === status ? Number(r.amount) || 0 : 0), 0);
 
-export default function AllTransactionHistoryScreen({ navigation }) {
-  const { colors } = useTheme();
-  const s = styles(colors);
+export default function AllTransactionHistoryScreen() {
+  const { colors, dark } = useTheme();
+  // teal reads well on white; on the dark theme a lighter one is needed
+  const accent = dark ? '#2DD4BF' : TEAL;
+  const tone = (color) => (dark ? ON_DARK[color] || color : color);
+  const s = styles(colors, accent);
   const [allRecords, setAllRecords] = useState([]);
+  const [capped, setCapped] = useState(false);
   const [activeTab, setActiveTab] = useState('all');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [showTodayOnly, setShowTodayOnly] = useState(false);
   const { showAd } = useAdInterstitial();
 
   useFocusEffect(useCallback(() => {
@@ -93,6 +109,7 @@ export default function AllTransactionHistoryScreen({ navigation }) {
       const deviceId = await getDeviceId();
       const res = await getAllTransactions({ device_id: deviceId, slug: apps_slug });
       if (res?.success && res?.data) {
+        setCapped(res.data.length >= SERVER_LIMIT);
         // coins spent on product orders are not withdrawals
         setAllRecords(res.data.filter((item) => item.type !== 'order'));
       }
@@ -109,147 +126,105 @@ export default function AllTransactionHistoryScreen({ navigation }) {
     setRefreshing(false);
   }, []);
 
-  const todayStr = getTodayStr();
+  const matches = {
+    all: () => true,
+    today: (r) => isToday(r.created_at),
+    withdraw: (r) => r.type === 'withdraw',
+    recharge: (r) => r.type === 'recharge',
+  };
+  const filteredData = allRecords.filter(matches[activeTab]);
 
-  const visibleRecords = showTodayOnly
-    ? allRecords.filter((r) => {
-        const datePart = r.created_at ? r.created_at.split(' ')[0] : '';
-        return datePart === todayStr;
-      })
-    : allRecords;
-
-  const filteredData = activeTab === 'all'
-    ? visibleRecords
-    : visibleRecords.filter((item) => item.type === activeTab);
-
-  const allForStats = showTodayOnly
-    ? allRecords.filter((r) => (r.created_at ? r.created_at.split(' ')[0] : '') === todayStr)
-    : allRecords;
-
-  const statsFiltered = activeTab === 'all' ? allForStats : allForStats.filter((item) => item.type === activeTab);
-
-  const totalApproved = statsFiltered.reduce((sum, r) => sum + (r.status === 'approved' ? (r.amount || 0) : 0), 0);
-  const totalPending = statsFiltered.reduce((sum, r) => sum + (r.status === 'pending' ? (r.amount || 0) : 0), 0);
-  const totalRejected = statsFiltered.reduce((sum, r) => sum + (r.status === 'rejected' ? (r.amount || 0) : 0), 0);
+  const paid = sumOf(filteredData, 'approved');
+  const paidCount = filteredData.filter((r) => r.status === 'approved').length;
 
   const renderItem = ({ item }) => {
-    const status = statusConfig[item.status] || statusConfig.pending;
-    const isRecharge = item.type === 'recharge';
-    const typeColor = isRecharge ? '#4F46E5' : '#E2136E';
-    const fmt = formatDateTime(item.created_at);
-    const displayName = item.name || item.user_name || '';
-    const typeLabel = isRecharge ? 'মোবাইল রিচার্জ' : 'বিকাশ উইথড্র';
+    const found = statusConfig[item.status] || statusConfig.pending;
+    const status = { ...found, color: tone(found.color) };
+    const what = describe(item);
+    const kind = { ...what, color: tone(what.color) };
     return (
       <View style={s.card}>
-        <View style={s.row}>
-          <View style={s.leftCol}>
-            <View style={s.typeRow}>
-              <MaterialIcons name={isRecharge ? 'sim-card' : 'phone-iphone'} size={11} color={typeColor} />
-              <Text style={[s.typeLabel, { color: typeColor }]}>{typeLabel} - {getMethodLabel(item)}</Text>
-            </View>
-            <View style={s.nameRow}>
-              <MaterialIcons name="person" size={13} color={colors.muted} />
-              <Text style={s.nameText} numberOfLines={1}>{displayName || 'অজানা'}</Text>
-            </View>
-            <View style={s.phoneRow}>
-              <MaterialIcons name="call" size={11} color={colors.muted} />
-              <Text style={s.phoneText}>{maskAccount(item.account)}</Text>
-            </View>
-            {item.transaction_id && (
-              <View style={s.txRow}>
-                <MaterialIcons name="receipt" size={11} color="#22C55E" />
-                <Text style={s.txText}>TrxID: {item.transaction_id}</Text>
-              </View>
-            )}
-          </View>
-
-          <View style={s.rightCol}>
-            <View style={[s.statusBadge, { backgroundColor: status.color + '20' }]}>
-              <MaterialIcons name={status.icon} size={10} color={status.color} />
-              <Text style={[s.statusText, { color: status.color }]}>{status.label}</Text>
-            </View>
-            <Text style={s.amount}>{toBn(item.amount)}<Text style={s.amountUnit}> ৳</Text></Text>
-            <Text style={s.dateText}>{fmt.date} {fmt.time}</Text>
-          </View>
+        <View style={[s.kindIcon, { backgroundColor: `${kind.color}1F` }]}>
+          <MaterialIcons name={kind.icon} size={19} color={kind.color} />
+        </View>
+        <View style={s.middle}>
+          <Text style={s.name} numberOfLines={1}>{item.name || item.user_name || 'অজানা'}</Text>
+          <Text style={s.detail} numberOfLines={1}>
+            <Text style={{ color: kind.color }}>{kind.label}</Text>  {maskAccount(item.account)}
+          </Text>
+          <Text style={s.small} numberOfLines={1}>{formatDateTime(item.created_at)}</Text>
+          {!!item.transaction_id && <Text style={s.small} numberOfLines={1}>TrxID: {item.transaction_id}</Text>}
+        </View>
+        <View style={s.right}>
+          <Text style={[s.amount, { color: status.color }]}>৳{toBn(item.amount)}</Text>
+          <Text style={[s.badge, { color: status.color, backgroundColor: `${status.color}1A` }]}>{status.label}</Text>
         </View>
       </View>
     );
   };
 
+  const header = (
+    <>
+      <View style={s.summary}>
+        <MaterialIcons name="verified" size={84} color={`${accent}1F`} style={s.watermark} />
+        <Text style={s.summaryLabel}>{activeTab === 'today' ? 'আজকের সফল পেমেন্ট' : 'সফল পেমেন্ট'}</Text>
+        <Text style={s.summaryValue}>৳{toBn(paid)}</Text>
+        <Text style={s.summaryNote}>
+          {toBn(paidCount)}টি লেনদেন{capped ? ` · শেষ ${toBn(SERVER_LIMIT)}টির হিসাব` : ''}
+        </Text>
+        <View style={s.summaryRow}>
+          {['pending', 'rejected'].map((key) => (
+            <Text key={key} style={[s.chip, { color: tone(statusConfig[key].color), backgroundColor: `${tone(statusConfig[key].color)}1A` }]}>
+              {statusConfig[key].label}: ৳{toBn(sumOf(filteredData, key))}
+            </Text>
+          ))}
+        </View>
+      </View>
+
+      <View style={s.tabRow}>
+        {tabs.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <TouchableOpacity
+              key={tab.id}
+              style={[s.tab, active && s.tabActive]}
+              onPress={() => setActiveTab(tab.id)}
+              activeOpacity={0.7}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+            >
+              <Text style={[s.tabLabel, active && s.tabLabelActive]} numberOfLines={1}>{tab.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+    </>
+  );
+
   return (
     <SafeAreaView style={s.container}>
-      <View style={{ flex: 1 }}>
+      <View style={s.fill}>
         <FlatList
           data={filteredData}
           keyExtractor={(item, index) => String(item?.id ?? index)}
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 20 }}
+          contentContainerStyle={s.list}
           refreshing={refreshing}
           onRefresh={onRefresh}
-          ListHeaderComponent={
-            <>
-              <View style={s.statsRow}>
-                <View style={[s.statCard, { backgroundColor: '#22C55E' }]}>
-                  <MaterialIcons name="check-circle" size={16} color="#fff" />
-                  <Text style={s.statLabel}>সফল</Text>
-                  <Text style={s.statValue}>{toBn(totalApproved)}৳</Text>
-                </View>
-                <View style={[s.statCard, { backgroundColor: '#F59E0B' }]}>
-                  <MaterialIcons name="hourglass-empty" size={16} color="#fff" />
-                  <Text style={s.statLabel}>প্রক্রিয়াধীন</Text>
-                  <Text style={s.statValue}>{toBn(totalPending)}৳</Text>
-                </View>
-                <View style={[s.statCard, { backgroundColor: '#EF4444' }]}>
-                  <MaterialIcons name="cancel" size={16} color="#fff" />
-                  <Text style={s.statLabel}>ব্যর্থ</Text>
-                  <Text style={s.statValue}>{toBn(totalRejected)}৳</Text>
-                </View>
-              </View>
-
-              <TouchableOpacity
-                style={s.filterToggle}
-                onPress={() => setShowTodayOnly(!showTodayOnly)}
-                activeOpacity={0.7}
-              >
-                <MaterialIcons
-                  name={showTodayOnly ? 'today' : 'calendar-view-week'}
-                  size={16}
-                  color={showTodayOnly ? '#4F46E5' : colors.muted}
-                />
-                <Text style={[s.filterToggleText, showTodayOnly && { color: '#4F46E5' }]}>
-                  {showTodayOnly ? 'শুধু আজকের' : 'সব দেখুন'}
-                </Text>
-              </TouchableOpacity>
-
-              <View style={s.tabRow}>
-                {tabs.map((tab) => {
-                  const active = activeTab === tab.id;
-                  return (
-                    <TouchableOpacity
-                      key={tab.id}
-                      style={[s.tab, active && s.tabActive]}
-                      onPress={() => setActiveTab(tab.id)}
-                      activeOpacity={0.7}
-                    >
-                      <MaterialIcons name={tab.icon} size={16} color={active ? '#4F46E5' : colors.muted} />
-                      <Text style={[s.tabLabel, active && s.tabLabelActive]}>{tab.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </>
-          }
+          ListHeaderComponent={header}
           ListEmptyComponent={
             loading ? (
-              <View style={s.loadingContainer}>
-                <ActivityIndicator size="large" color="#4F46E5" />
-                <Text style={s.loadingText}>লোড হচ্ছে...</Text>
+              <View style={s.empty}>
+                <ActivityIndicator size="large" color={accent} />
+                <Text style={s.emptyText}>লোড হচ্ছে...</Text>
               </View>
             ) : (
               <View style={s.empty}>
-                <MaterialIcons name="receipt-long" size={36} color={colors.muted} />
-                <Text style={s.emptyText}>কোনো {activeTab === 'withdraw' ? 'উইথড্র' : activeTab === 'recharge' ? 'রিচার্জ' : 'লেনদেন'} নেই</Text>
+                <MaterialIcons name="receipt-long" size={36} color={accent} />
+                <Text style={s.emptyText}>
+                  {activeTab === 'today' ? 'আজ ' : ''}কোনো {activeTab === 'withdraw' ? 'উইথড্র' : activeTab === 'recharge' ? 'রিচার্জ' : 'লেনদেন'} নেই
+                </Text>
               </View>
             )
           }
@@ -260,98 +235,36 @@ export default function AllTransactionHistoryScreen({ navigation }) {
   );
 }
 
-const styles = (colors) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  statsRow: {
-    flexDirection: 'row',
-    marginHorizontal: 16,
-    marginTop: 12,
-    marginBottom: 8,
-    gap: 8,
-  },
-  statCard: {
-    flex: 1,
-    borderRadius: 12,
-    padding: 8,
-    alignItems: 'center',
-    elevation: 0,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 3,
-  },
-  statLabel: { fontSize: 11, color: 'rgba(255,255,255,0.85)', marginTop: 3 },
-  statValue: { fontSize: 18, fontWeight: 'bold', color: '#fff', marginTop: 2 },
-  filterToggle: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    marginHorizontal: 16, marginBottom: 8,
-    backgroundColor: colors.surface, borderRadius: 8,
-    paddingVertical: 6, paddingHorizontal: 12,
-    alignSelf: 'center',
-    elevation: 0,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-  },
-  filterToggleText: { fontSize: 12, fontWeight: '600', color: colors.muted, marginLeft: 4 },
-  tabRow: {
-    flexDirection: 'row',
-    marginHorizontal: 16,
-    marginBottom: 8,
-    gap: 8,
-  },
-  tab: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 8,
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: colors.muted + '30',
-    backgroundColor: colors.surface,
-  },
-  tabActive: {
-    backgroundColor: '#EEF2FF',
-    borderColor: '#4F46E5',
-  },
-  tabLabel: { fontSize: 12, fontWeight: '600', color: colors.muted, marginLeft: 4 },
-  tabLabelActive: { color: '#4F46E5' },
-  card: {
-    backgroundColor: colors.surface,
-    marginHorizontal: 16,
-    marginBottom: 8,
-    borderRadius: 12,
-    padding: 12,
-    elevation: 0,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-  },
-  row: { flexDirection: 'row', alignItems: 'flex-start' },
-  leftCol: { flex: 1, marginRight: 8 },
-  rightCol: { alignItems: 'flex-end' },
-  nameRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 2 },
-  nameText: { fontSize: 14, fontWeight: '600', color: colors.text, marginLeft: 4, flexShrink: 1 },
-  typeRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 2, marginLeft: 1 },
-  typeLabel: { fontSize: 11, fontWeight: '500', marginLeft: 4 },
-  phoneRow: { flexDirection: 'row', alignItems: 'center' },
-  phoneText: { fontSize: 12, color: colors.muted, marginLeft: 4 },
-  txRow: { flexDirection: 'row', alignItems: 'center', marginTop: 2, marginLeft: 1 },
-  txText: { fontSize: 11, color: '#22C55E', marginLeft: 4 },
-  statusBadge: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 6, paddingVertical: 2, borderRadius: 5,
-    marginBottom: 4,
-  },
-  statusText: { fontSize: 10, fontWeight: '600', marginLeft: 3 },
-  amount: { fontSize: 18, fontWeight: 'bold', color: colors.text, textAlign: 'right' },
-  amountUnit: { fontSize: 13, fontWeight: '400', color: colors.muted },
-  dateText: { fontSize: 11, color: colors.muted, marginTop: 2 },
-  empty: { justifyContent: 'center', alignItems: 'center', paddingVertical: 30 },
-  emptyText: { fontSize: 13, color: colors.muted, marginTop: 8 },
-  loadingContainer: { justifyContent: 'center', alignItems: 'center', paddingVertical: 60 },
-  loadingText: { fontSize: 13, color: colors.muted, marginTop: 10 },
-});
+const styles = (colors, accent) => {
+  // the theme has no muted colour: the text colour, faded
+  const muted = `${colors.onSurface}99`;
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: colors.background },
+    fill: { flex: 1 },
+    list: { paddingHorizontal: 14, paddingTop: 12, paddingBottom: 20 },
+    // light washes with coloured text, like the boxes on the home page
+    summary: { backgroundColor: `${accent}14`, borderWidth: 1, borderColor: `${accent}33`, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12, overflow: 'hidden' },
+    summaryLabel: { fontSize: 12, fontWeight: '700', color: accent },
+    summaryValue: { fontSize: 28, fontWeight: '800', color: colors.onSurface },
+    summaryNote: { fontSize: 11, color: muted },
+    summaryRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
+    chip: { fontSize: 12, fontWeight: '700', borderRadius: 9, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 3 },
+    watermark: { position: 'absolute', right: 8, top: 8 },
+    tabRow: { flexDirection: 'row', gap: 7, marginVertical: 10 },
+    tab: { flex: 1, alignItems: 'center', paddingVertical: 7, borderRadius: 18, backgroundColor: colors.surface, borderWidth: 1, borderColor: 'transparent' },
+    tabActive: { backgroundColor: `${accent}1F`, borderColor: `${accent}55` },
+    tabLabel: { fontSize: 12, fontWeight: '700', color: muted },
+    tabLabelActive: { color: accent },
+    card: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, marginBottom: 7 },
+    kindIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+    middle: { flex: 1 },
+    name: { fontSize: 14, fontWeight: '700', color: colors.onSurface },
+    detail: { fontSize: 12, color: muted },
+    small: { fontSize: 10.5, color: muted },
+    right: { alignItems: 'flex-end', gap: 3 },
+    amount: { fontSize: 18, fontWeight: '800' },
+    badge: { fontSize: 10, fontWeight: '700', borderRadius: 6, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 1 },
+    empty: { alignItems: 'center', paddingVertical: 40, gap: 8 },
+    emptyText: { fontSize: 13, color: muted },
+  });
+};

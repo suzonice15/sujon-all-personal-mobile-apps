@@ -1,12 +1,15 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, useWindowDimensions, Share } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useTheme as usePaperTheme } from 'react-native-paper';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import NotificationBell from '../../components/NotificationBell';
 import { useTheme } from '../../context/ThemeContext';
 import { getReferralCache } from '../../db/referral';
+import { refreshReferralInfo } from '../../db/referralSync';
+import { readMyReferralCode } from '../../utils/myReferral';
 import { apps_title, published_app_slug } from '../../config/url';
 import { toBn } from '../../utils/helper';
 import AdBanner from '../../components/ads/AdBanner';
@@ -37,21 +40,30 @@ export default function ReferralScreen({ navigation }) {
 
   ];
 
-  useEffect(() => { loadReferralData(); }, []);
-
-  const loadReferralData = async () => {
-    try {
+  // what is saved is shown at once, then the server is asked again
+  const loadReferralData = useCallback(async () => {
+    const show = async () => {
       const cached = await getReferralCache('referral_info');
-      if (cached) {
-        setRefCode(cached.referral_code);
-        setStats(cached.stats);
-        setReferredBy(cached.referred_by || null);
-      }
-    } catch (e) {}
+      if (cached?.stats) setStats(cached.stats);
+      setReferredBy(cached?.referred_by || null);
+      setRefCode((await readMyReferralCode()) || '-----');
+    };
+    try {
+      await show();
+      setLoading(false);
+      await refreshReferralInfo();
+      await show();
+    } catch (error) {
+      console.log('Referral load failed:', error?.message);
+    }
     setLoading(false);
-  };
+  }, []);
+  useFocusEffect(useCallback(() => { loadReferralData(); }, [loadReferralData]));
+
+  const hasCode = refCode !== '-----';
 
   const handleCopy = () => {
+    if (!hasCode) return;
     Clipboard.setString(refCode);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -135,6 +147,10 @@ https://play.google.com/store/apps/details?id=${published_app_slug}${
             </View>
           </View>
 
+          {!loading && !hasCode && (
+            <Text style={s.noCode}>রেফারেল কোড পেতে লগইন বা নিবন্ধন করুন, আর ইন্টারনেট চালু রাখুন।</Text>
+          )}
+
           {referredBy && (
             <View style={s.referrerCard}>
               <MaterialIcons name="person" size={16} color="#4F46E5" />
@@ -178,6 +194,7 @@ const styles = (colors) => StyleSheet.create({
   statValue: { fontSize: 14, fontWeight: 'bold', color: colors.text, textAlign: 'center' },
   statLabel: { fontSize: 8, color: colors.muted || '#6B7280', fontWeight: '500', marginTop: 1, textAlign: 'center' },
   statLabel: { fontSize: 10, color: colors.muted || '#6B7280', fontWeight: '500', marginTop: 3, textAlign: 'center' },
+  noCode: { fontSize: 12, color: '#B45309', textAlign: 'center', marginHorizontal: 16, marginTop: 8 },
   codeCard: { backgroundColor: colors.surface, marginHorizontal: 10, marginTop: 12, borderRadius: 14, padding: 14, elevation: 0, shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 3 },
   codeHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
   codeTitle: { fontSize: 13, fontWeight: '700', color: colors.text },

@@ -5,11 +5,14 @@ import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import AdBanner from '../../components/ads/AdBanner';
 import SocialLinks from '../../components/common/SocialLinks';
 import FeaturedProductsCarousel from '../../components/common/FeaturedProductsCarousel';
+import WelcomeCard from '../../components/home/WelcomeCard';
+import HomeNotice from '../../components/home/HomeNotice';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
 // Responsive font scale — base 375px wide screen
-const fs = (size) => Math.round(size * (SCREEN_W / 375));
+// capped, so a wide screen does not blow everything up
+const fs = (size) => Math.round(size * Math.min(SCREEN_W / 375, 1.15));
 
 const mainMenuItems = [
   {
@@ -34,15 +37,24 @@ const mainMenuItems = [
     tab: 'ProductList',
   },
   {
+    key: 'referral',
+    title: 'রেফারেল',
+    icon: 'people-alt',
+    color: '#0EA5E9',
+    tab: 'Profile',
+    // initial: false keeps the dashboard underneath, so the page's back button works
+    params: { screen: 'Referral', initial: false },
+  },
+  {
     key: 'competition',
     title: 'প্রতিযোগিতা',
     icon: 'emoji-events',
     color: '#F59E0B',
-    screen: 'Competition',
+    tab: 'CompetitionTab',
   },
 ];
 
-const COLS = 4;
+const COLS = 5;
 
 function chunk(arr, size) {
   const rows = [];
@@ -56,7 +68,7 @@ export default function HomeScreen({ navigation }) {
 
   const handlePress = (item) => {
     if (item.screen) navigation.navigate(item.screen);
-    else navigation.navigate(item.tab);
+    else navigation.navigate(item.tab, item.params);
   };
 
   const rows = chunk(mainMenuItems, COLS);
@@ -65,19 +77,12 @@ export default function HomeScreen({ navigation }) {
     <SafeAreaView style={s.container}>
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
 
-        <FeaturedProductsCarousel navigation={navigation} />
+        <WelcomeCard navigation={navigation} />
+
+        <HomeNotice navigation={navigation} />
 
         <View style={s.card}>
-          {/* Card header */}
-          <View style={s.cardHeader}>
-            <View style={[s.cardHeaderIcon, { backgroundColor: `${colors.primary}18` }]}>
-              <MaterialIcons name="monetization-on" size={fs(22)} color={colors.primary} />
-            </View>
-            <View>
-              <Text style={[s.cardTitle, { color: colors.onSurface }]}>ইনকাম করুন</Text>
-              <Text style={[s.cardSubtitle, { color: colors.onSurface }]}>আপনার পছন্দের উপায়ে আয় শুরু করুন</Text>
-            </View>
-          </View>
+          <Text style={[s.cardTitle, { color: colors.onSurface }]}>ইনকাম করুন</Text>
 
           {/* Grid rows */}
           {rows.map((row, rowIndex) => (
@@ -89,8 +94,8 @@ export default function HomeScreen({ navigation }) {
                   onPress={() => handlePress(item)}
                   activeOpacity={0.75}
                 >
-                  <View style={[s.boxIcon, { backgroundColor: item.color }]}>
-                    <MaterialIcons name={item.icon} size={fs(24)} color="#fff" />
+                  <View style={[s.boxIcon, { backgroundColor: `${item.color}22` }]}>
+                    <MaterialIcons name={item.icon} size={fs(24)} color={item.color} />
                   </View>
                   <Text style={[s.boxTitle, { color: colors.onSurface }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
                     {item.title}
@@ -104,7 +109,10 @@ export default function HomeScreen({ navigation }) {
           ))}
         </View>
 
-        <SocialLinks />
+        <FeaturedProductsCarousel navigation={navigation} />
+
+        {/* on the home page YouTube opens the videos about using the app */}
+        <SocialLinks compact actions={{ youtube: () => navigation.navigate('HelpVideos') }} />
       </ScrollView>
       <AdBanner />
     </SafeAreaView>
@@ -113,59 +121,41 @@ export default function HomeScreen({ navigation }) {
 
 const styles = (colors) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  content: { padding: fs(16), paddingTop: fs(10), paddingBottom: fs(24) },
+  content: { padding: fs(12), paddingBottom: fs(16) },
 
   card: {
     backgroundColor: colors.surface,
-    borderRadius: fs(20),
-    paddingHorizontal: fs(14),
-    paddingTop: fs(12),
-    paddingBottom: fs(8),
+    borderRadius: fs(16),
+    paddingHorizontal: fs(10),
+    paddingTop: fs(10),
+    paddingBottom: fs(6),
     marginBottom: fs(12),
   },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: fs(10),
-    gap: fs(10),
-  },
-  cardHeaderIcon: {
-    width: fs(44),
-    height: fs(44),
-    borderRadius: fs(13),
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   cardTitle: {
-    fontSize: fs(16),
+    fontSize: fs(14),
     fontWeight: '700',
-    lineHeight: fs(22),
-  },
-  cardSubtitle: {
-    fontSize: fs(11),
-    opacity: 0.5,
-    marginTop: 1,
+    marginBottom: fs(8),
+    marginLeft: fs(4),
   },
 
-  row: { flexDirection: 'row', gap: fs(10) },
+  row: { flexDirection: 'row', gap: fs(4) },
   rowGap: { marginBottom: fs(10) },
 
   box: {
     flex: 1,
     alignItems: 'center',
     paddingVertical: fs(4),
-    paddingHorizontal: fs(2),
     gap: fs(5),
   },
   boxIcon: {
-    width: fs(46),
-    height: fs(46),
+    width: fs(44),
+    height: fs(44),
     borderRadius: fs(13),
     alignItems: 'center',
     justifyContent: 'center',
   },
   boxTitle: {
-    fontSize: fs(12),
+    fontSize: fs(11),
     fontWeight: '700',
     textAlign: 'center',
   },

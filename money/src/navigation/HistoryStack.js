@@ -31,7 +31,7 @@ export default function HistoryStack() {
       <Stack.Screen name="MobileRecharge" component={MobileRechargeScreen} options={{ title: 'মোবাইল রিচার্জ' }} />
       <Stack.Screen name="OrderHistory" component={OrderHistoryScreen} options={{ title: 'অর্ডার হিস্টোরি' }} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'অর্ডার ডিটেইল' }} />
-      <Stack.Screen name="AllTransactionHistory" component={AllTransactionHistoryScreen} options={{ title: 'সব লেনদেন' }} />
+      <Stack.Screen name="AllTransactionHistory" component={AllTransactionHistoryScreen} options={{ title: 'সবার পেমেন্ট' }} />
       <Stack.Screen name="StoryDetail" component={StoryDetail} />
     </Stack.Navigator>
   );

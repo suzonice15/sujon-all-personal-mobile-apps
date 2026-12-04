@@ -3,6 +3,12 @@ import { registerUser as apiRegister, loginUser as apiLogin, updateProfile as ap
 import { apps_slug } from '../config/url';
 import { getDeviceId } from './earnings';
 import { emit } from '../utils/events';
+import { refreshReferralInfo } from './referralSync';
+
+// fetched right after logging in, so the referral pages have it; logging in does not wait for it
+const loadReferral = () => {
+  refreshReferralInfo().catch((error) => console.log('Referral load failed:', error?.message));
+};
 
 export const registerUser = async (name, email, password, phone, gender = 'male', districtId = 0, address = '', referralCode = '') => {
   const db = await getDB();
@@ -42,13 +48,9 @@ export const registerUser = async (name, email, password, phone, gender = 'male'
     } catch (e) {}
   }
 
-  let myReferralCode = '';
-  if (apiRes.user?.referral_code) {
-    try {
-      myReferralCode = apiRes.user.referral_code;
-      await db.executeSql("UPDATE settings SET referral_code = ? WHERE id = 1", [myReferralCode]);
-    } catch (e) {}
-  }
+  // the server does not send a code with the account: ask for it, else the account's number is the code
+  const info = await refreshReferralInfo().catch(() => null);
+  const myReferralCode = String(info?.referral_code || apiRes.user?.id || '');
 
   emit('authChanged');
   return { success: true, user, referral_code: myReferralCode };
@@ -87,6 +89,7 @@ export const loginUser = async (email, password) => {  const db = await getDB();
     }
 
     await saveSession(user.id);
+    loadReferral();
     if (token) {
       try { await db.executeSql("UPDATE settings SET auth_token = ? WHERE id = 1", [token]); } catch (e) {}
     }
@@ -198,6 +201,7 @@ export const resetPasswordAndLogin = async (email, otp, password) => {
   }
 
   await saveSession(user.id);
+  loadReferral();
   if (token) {
     try { await db.executeSql("UPDATE settings SET auth_token = ? WHERE id = 1", [token]); } catch (e) {}
   }

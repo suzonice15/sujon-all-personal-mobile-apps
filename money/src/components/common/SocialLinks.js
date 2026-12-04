@@ -13,7 +13,7 @@ import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { SOCIAL_LINKS } from '../../config/url';
 
-function SocialTile({ item, styles }) {
+function SocialTile({ item, styles, compact, onPress }) {
   const pulse = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
@@ -41,45 +41,51 @@ function SocialTile({ item, styles }) {
   return (
     <TouchableOpacity
       accessibilityRole="link"
-      onPress={() => Linking.openURL(item.url)}
+      onPress={onPress || (() => Linking.openURL(item.url))}
       style={styles.tile}
       activeOpacity={0.75}
     >
       <Animated.View
         style={[
           styles.iconBox,
-          { backgroundColor: item.color, transform: [{ scale: pulse }] },
+          compact && styles.iconBoxSmall,
+          // a light wash of the brand colour behind the icon in that colour
+          { backgroundColor: `${item.color}22`, transform: [{ scale: pulse }] },
         ]}
       >
         {item.iconSet === 'brand' ? (
-          <FontAwesome5 name={item.icon} size={22} color="#fff" brand />
+          <FontAwesome5 name={item.icon} size={22} color={item.color} brand />
         ) : (
-          <MaterialIcons name={item.icon} size={24} color="#fff" />
+          <MaterialIcons name={item.icon} size={24} color={item.color} />
         )}
       </Animated.View>
     </TouchableOpacity>
   );
 }
 
-export default function SocialLinks() {
+export default function SocialLinks({ compact = false, actions = {} }) {
   const { colors } = useTheme();
   const s = styles(colors);
 
   return (
-    <View style={s.section}>
-      <View style={s.header}>
-        <View style={s.headerIcon}>
-          <MaterialIcons name="diversity-3" size={22} color={colors.primary} />
+    <View style={[s.section, compact && s.sectionSmall]}>
+      {compact ? (
+        <Text style={s.titleSmall}>আমাদের সাথে যুক্ত থাকুন</Text>
+      ) : (
+        <View style={s.header}>
+          <View style={s.headerIcon}>
+            <MaterialIcons name="diversity-3" size={22} color={colors.primary} />
+          </View>
+          <View style={s.headerText}>
+            <Text style={s.title}>আমাদের সাথে যুক্ত থাকুন</Text>
+            <Text style={s.subtitle}>আপডেট পেতে আমাদের সোশ্যাল গ্রুপে যোগ দিন।</Text>
+          </View>
         </View>
-        <View style={s.headerText}>
-          <Text style={s.title}>আমাদের সাথে যুক্ত থাকুন</Text>
-          <Text style={s.subtitle}>আপডেট পেতে আমাদের সোশ্যাল গ্রুপে যোগ দিন।</Text>
-        </View>
-      </View>
+      )}
 
       <View style={s.row}>
         {SOCIAL_LINKS.map((item) => (
-          <SocialTile key={item.key} item={item} styles={s} />
+          <SocialTile key={item.key} item={item} styles={s} compact={compact} onPress={actions[item.key]} />
         ))}
       </View>
     </View>
@@ -93,6 +99,9 @@ const styles = (colors) => StyleSheet.create({
     padding: 14,
     marginBottom: 12,
   },
+  sectionSmall: { borderRadius: 16, padding: 10, marginBottom: 0 },
+  titleSmall: { color: colors.onSurface, fontSize: 14, fontWeight: '700', marginLeft: 4, marginBottom: 2 },
+  iconBoxSmall: { width: 42, height: 42, borderRadius: 13 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
