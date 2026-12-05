@@ -6,7 +6,7 @@ import { getLoggedInUser, logoutUser } from '../db/auth';
 import { subscribe } from '../utils/events';
 import historyMenu from './historyMenu';
 import { readMyReferralCode } from '../utils/myReferral';
-import { apps_title, developer_id, published_app_slug } from '../config/url';
+import { apps_title, developer_name, published_app_slug } from '../config/url';
 
 const menu = [
   { title: 'অ্যাপ সম্পর্কে', icon: 'info-outline', screen: 'AboutApps', tab: 'Home' },
@@ -66,7 +66,10 @@ https://play.google.com/store/apps/details?id=${published_app_slug}${
     } else if (item.action === 'rate') {
       Linking.openURL(`market://details?id=${published_app_slug}`);
     } else if (item.action === 'moreApps') {
-      Linking.openURL(`https://play.google.com/store/apps/developer?id=${developer_id}`);
+      // a search by publisher shows only the apps, without the developer page
+      const query = `q=${encodeURIComponent(`pub:${developer_name}`)}&c=apps`;
+      Linking.openURL(`market://search?${query}`)
+        .catch(() => Linking.openURL(`https://play.google.com/store/search?${query}`));
     }
   };
 

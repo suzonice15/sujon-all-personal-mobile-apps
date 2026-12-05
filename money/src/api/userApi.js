@@ -1,5 +1,6 @@
 import { api } from './client';
 import { apps_slug, api_url } from '../config/url';
+import { getLoggedInUser } from '../db/auth';
 
 export const registerUser = async (userData) => {
   try {
@@ -28,7 +29,10 @@ export const loginUser = async (email, password, deviceId = '') => {
 };
 
 export const getReferralInfo = async (deviceId) => {
-  return api.get('/v1/referral/info', { params: { device_id: deviceId, slug: apps_slug } });
+  // the server finds the account by email; sent in the body so it is not written into URL logs
+  const user = await getLoggedInUser();
+  if (!user?.email) return { success: false };
+  return api.post('/v1/referral/info', { device_id: deviceId, slug: apps_slug, email: user.email });
 };
 
 export const getReferralHistory = async (deviceId) => {
@@ -87,10 +91,10 @@ export const resetPassword = async (email, otp, password, deviceId) => {
   }
 };
 
+// POST, so the email is not written into URL logs; api/client adds it next to the device id
 export const getRefCode = async (deviceId) => {
   try {
-    const res = await fetch(`${api_url}/ref_code?device_id=${encodeURIComponent(deviceId)}&slug=${encodeURIComponent(apps_slug)}`);
-    return await res.json();
+    return await api.post('/ref_code', { device_id: deviceId, slug: apps_slug });
   } catch (e) {
     return { success: false, message: e.message };
   }
@@ -101,9 +105,13 @@ export const getLeaderboard = async () => {
 };
 
 export const getReferralCommissions = async (deviceId) => {
-  return api.post('/v1/referral/commissions', { device_id: deviceId, slug: apps_slug });
+  const user = await getLoggedInUser();
+  if (!user?.email) return { success: false };
+  return api.post('/v1/referral/commissions', { device_id: deviceId, slug: apps_slug, email: user.email });
 };
 
 export const markCommissionsMoved = async (deviceId, records) => {
-  return api.post('/v1/referral/mark-commissions-moved', { device_id: deviceId, slug: apps_slug, records });
+  const user = await getLoggedInUser();
+  if (!user?.email) return { success: false };
+  return api.post('/v1/referral/mark-commissions-moved', { device_id: deviceId, slug: apps_slug, email: user.email, records });
 };

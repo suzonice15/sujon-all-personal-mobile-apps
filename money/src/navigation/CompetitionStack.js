@@ -33,7 +33,7 @@ export default function CompetitionStack() {
       <Stack.Screen name="ProductLeaderboard" component={ProductLeaderboardScreen} options={{ title: 'সবার র‍্যাঙ্কিং' }} />
       <Stack.Screen name="ProductHistory" component={ProductHistoryScreen} options={{ title: 'আগের প্রতিযোগিতার ফলাফল' }} />
       <Stack.Screen name="QuizHistory" component={QuizHistoryScreen} options={{ title: 'আগের প্রতিযোগিতার ফলাফল' }} />
-      <Stack.Screen name="ProductCompetition" component={ProductCompetitionScreen} options={{ title: 'পণ্য বিক্রির প্রতিযোগিতা' }} />
+      <Stack.Screen name="ProductCompetition" component={ProductCompetitionScreen} options={({ route }) => ({ title: route.params?.type === 'monthly' ? 'মাসিক বিক্রি প্রতিযোগিতা' : 'লিডারশিপ প্রতিযোগিতা' })} />
     </Stack.Navigator>
   );
 }

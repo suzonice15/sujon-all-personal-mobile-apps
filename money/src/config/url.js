@@ -1,25 +1,19 @@
 export const api_url='https://education.tablighshop.com/api';
 // export const api_url='http://192.168.68.110:8000/api';
-
-
-// start prophet apps configuaration 
-
 export const apps_slug='income-money';
-export const published_app_slug='com.money';
+export const published_app_slug='com.income.money';
 export const app_version='6.0.0';
 export const lastUpdate = '৩ জুলাই ২০২৬'; 
 export const apps_title='Income Money BD';
-const REAL_BANNER_ID = 'ca-app-pub-4817870874747259/8444849224';
-const REAL_INTERSTITIAL_ID = 'ca-app-pub-4817870874747259/3002619155';
-const REAL_REWARDED_ID = 'ca-app-pub-4817870874747259/1845414760';
-const REAL_NATIVE_ID = 'ca-app-pub-4817870874747259/4445481779';
-const add_app_id = 'ca-app-pub-4817870874747259~4412023883';
-
+const REAL_BANNER_ID = 'ca-app-pub-4817870874747259/6373920667';
+const REAL_INTERSTITIAL_ID = 'ca-app-pub-4817870874747259/3476294582';
+const REAL_REWARDED_ID = 'ca-app-pub-4817870874747259/2243103961';
+const REAL_NATIVE_ID = 'ca-app-pub-4817870874747259/3205490986';
+const add_app_id = 'ca-app-pub-4817870874747259~6023226015';
 // ===== AdMob / Mediation Configuration (Android only) =====
 // export const ADMOB_ENABLED = false;
 export const ADMOB_ENABLED = true;
 
-// Paying an order with coins or points. Orders are saved on the server (/v1/orders/place) and the balance is taken only
 // after that. It is on only in test builds until that has been tried against the live server: then make it true.
 export const BALANCE_PAYMENT_ENABLED = __DEV__;
 export const ADMOB_TEST_MODE = __DEV__;
@@ -43,14 +37,15 @@ export const AD_INTERSTITIAL_COOLDOWN = 100000;
 export const AD_REWARDED_COOLDOWN = 60000;
 export const AD_NATIVE_COOLDOWN = 300000;
 export const developer_id='8499372884242273199';
+// the publisher name exactly as Play Store shows it
+export const developer_name='Shahinul Islam Shojan';
 export const email='suzonice15@gmail.com';
 export const SOCIAL_LINKS = [
-  { key: 'facebookPage', label: 'Facebook Page', icon: 'facebook', iconSet: 'brand', color: '#1877F2', url: 'https://www.facebook.com/' },
-  { key: 'facebookGroup', label: 'Facebook Group', icon: 'group', color: '#0084FF', url: 'https://www.facebook.com/groups/' },
+  { key: 'facebookPage', label: 'Facebook Page', icon: 'facebook', iconSet: 'brand', color: '#1877F2', url: 'https://www.facebook.com/profile.php?id=61597061612627' },
+  { key: 'facebookGroup', label: 'Facebook Group', icon: 'group', color: '#0084FF', url: 'https://www.facebook.com/groups/1011316606314743' },
   { key: 'youtube', label: 'YouTube', icon: 'youtube', iconSet: 'brand', color: '#FF0000', url: 'https://www.youtube.com/' },
-  // put the real Telegram link here
-  { key: 'telegram', label: 'Telegram', icon: 'telegram-plane', iconSet: 'brand', color: '#229ED9', url: 'https://t.me/' },
-  { key: 'whatsappGroup', label: 'WhatsApp Group', icon: 'whatsapp', iconSet: 'brand', color: '#25D366', url: 'https://www.whatsapp.com/' },
+   { key: 'telegram', label: 'Telegram', icon: 'telegram-plane', iconSet: 'brand', color: '#229ED9', url: 'https://t.me/+ZmPcOqqVABM5MTA1' },
+  { key: 'whatsappGroup', label: 'WhatsApp Group', icon: 'whatsapp', iconSet: 'brand', color: '#25D366', url: 'https://chat.whatsapp.com/FPhwdVFXKgKFbs2IFHIbah' },
 ];
 export const DAILY_BOXES=9;
 export const video_coin_per_box=10;

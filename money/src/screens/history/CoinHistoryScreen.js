@@ -10,7 +10,8 @@ import AdBanner from '../../components/ads/AdBanner';
 
 const toDate = (str) => { const d = new Date(str); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
 const today = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-const dayOffset = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return d; };
+// the start of that day, so the whole day is counted
+const dayOffset = (offset) => { const d = today(); d.setDate(d.getDate() + offset); return d; };
 
 const filters = [
   { key: 'pending', label: 'পেন্ডিং' },
@@ -78,7 +79,7 @@ export default function CoinHistoryScreen() {
 
   useFocusEffect(useCallback(() => {
     const load = async () => {
-      const coinRows = await getRecentCoins(500); 
+      const coinRows = await getRecentCoins(-1); // all of them: the totals are added from these rows
       const pendingRows = await getPendingClaims();
       const mapType = (r) => {
         const t = r.type || 'income';

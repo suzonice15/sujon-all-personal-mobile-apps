@@ -1,14 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
-  ToastAndroid, ActivityIndicator, KeyboardAvoidingView, ScrollView,
+  ToastAndroid, ActivityIndicator, KeyboardAvoidingView, ScrollView, Platform,
 } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useTheme } from 'react-native-paper';
 import { loginUser } from '../../db/auth';
 import AdBanner from '../../components/ads/AdBanner';
 import AdNative from '../../components/ads/AdNative';
-import useAdInterstitial from '../../components/ads/AdInterstitial';
 import { apps_title } from '../../config/url';
 
 export default function LoginScreen({ navigation }) {
@@ -18,9 +17,6 @@ export default function LoginScreen({ navigation }) {
   const [showPass, setShowPass] = useState(false);
   const { colors } = useTheme();
   const s = styles(colors);
-  const { showAd } = useAdInterstitial();
-
-  useEffect(() => { showAd(); }, []);
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {

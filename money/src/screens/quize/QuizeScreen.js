@@ -18,7 +18,9 @@ export default function QuizeScreen({ navigation }) {
   const s = styles(colors);
 
   const openMode = (mode) => {
-    navigation.navigate('QuizCategory', { mode: mode.id });
+    // the exam picks its categories on a page of its own
+    if (mode.id === 'exam') navigation.navigate('ExamSetup');
+    else navigation.navigate('QuizCategory', { mode: mode.id });
   };
 
   return (

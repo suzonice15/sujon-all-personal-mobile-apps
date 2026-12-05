@@ -37,7 +37,8 @@ export const getTotalCoins = async () => {
 export const getRecentCoins = async (limit = 10) => {
   const db = await getDB();
   const [res] = await db.executeSql(
-    'SELECT * FROM coin_history ORDER BY id DESC LIMIT ?',
+    // by date, not by id: coins brought from other apps are saved late but are old
+    'SELECT * FROM coin_history ORDER BY earned_at DESC, id DESC LIMIT ?',
     [limit]
   );
   const rows = [];

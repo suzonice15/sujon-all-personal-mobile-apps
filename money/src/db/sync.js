@@ -1,6 +1,7 @@
 import { getDB } from './db';
 import { getDeviceId } from './earnings';
 import { getUnsyncedWithdraws, markWithdrawsSynced } from './withdraw';
+import { getLoggedInEmail } from './session';
 import { api_url, apps_slug } from '../config/url';
 
 export const getUnsyncedCoins = async () => {
@@ -60,7 +61,7 @@ export const syncCoinsToServer = async () => {
     const records = await getUnsyncedCoins();
     if (!records || records.length === 0) return { synced: 0 };
     const localIds = records.map(r => r.id);
-    const body = { device_id: deviceId,slug: apps_slug, records: records };
+    const body = { device_id: deviceId, email: await getLoggedInEmail(), slug: apps_slug,is_mobile_moved:1, records: records };
     const res = await fetch(`${apiV1}/sync/coins`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json();
     if (data.synced_ids) await markCoinsSynced(data.synced_ids);
@@ -78,7 +79,7 @@ export const syncPointsToServer = async () => {
     const records = await getUnsyncedPoints();
     if (!records || records.length === 0) return { synced: 0 };
     const localIds = records.map(r => r.id);
-    const body = { device_id: deviceId, slug:apps_slug, records: records };
+    const body = { device_id: deviceId, email: await getLoggedInEmail(), slug: apps_slug,is_mobile_moved:1, records: records };
     const res = await fetch(`${apiV1}/sync/points`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json();
     if (data.synced_ids) await markPointsSynced(data.synced_ids);
@@ -95,7 +96,7 @@ export const syncWithdrawToServer = async () => {
     const records = await getUnsyncedWithdraws();
     if (!records || records.length === 0) return { synced: 0 };
     const localIds = records.map(r => r.id);
-    const body = { device_id: deviceId, slug: apps_slug, records: records };
+    const body = { device_id: deviceId, email: await getLoggedInEmail(), slug: apps_slug, records: records };
     const res = await fetch(`${api_url}/v1/sync/withdraw`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await res.json();
     if (data.synced_ids) await markWithdrawsSynced(data.synced_ids);

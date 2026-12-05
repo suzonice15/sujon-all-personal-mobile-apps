@@ -12,20 +12,29 @@ const addColumnIfMissing = async (db, table, column, def) => {
 const migrations = [
   {
     name: 'recreate_earning_history_no_unique',
-    sql: `
-      CREATE TABLE IF NOT EXISTS earning_history_new (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        device_id TEXT NOT NULL,
-        content_id INTEGER NOT NULL,
-        content_title TEXT,
-        points INTEGER DEFAULT 0,
-        type TEXT DEFAULT 'income',
-        earned_at TEXT DEFAULT (datetime('now', 'localtime'))
-      );
-      INSERT OR IGNORE INTO earning_history_new SELECT id, device_id, content_id, content_title, points, 'income', earned_at FROM earning_history;
-      DROP TABLE earning_history;
-      ALTER TABLE earning_history_new RENAME TO earning_history;
-    `,
+    migrate: async (db) => {
+      // only an old table with a UNIQUE rule is rebuilt; a new install must keep the columns db.js made
+      const [res] = await db.executeSql("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'earning_history'");
+      if (!/UNIQUE/i.test(res.rows.item(0)?.sql || '')) return;
+
+      await db.executeSql(`
+        CREATE TABLE IF NOT EXISTS earning_history_new (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          device_id TEXT NOT NULL,
+          content_id INTEGER NOT NULL,
+          content_title TEXT,
+          points INTEGER DEFAULT 0,
+          type TEXT DEFAULT 'income',
+          earned_at TEXT DEFAULT (datetime('now', 'localtime')),
+          synced INTEGER DEFAULT 0,
+          server_id INTEGER DEFAULT 0
+        )
+      `);
+      await db.executeSql("INSERT OR IGNORE INTO earning_history_new (id, device_id, content_id, content_title, points, type, earned_at) SELECT id, device_id, content_id, content_title, points, 'income', earned_at FROM earning_history");
+      await db.executeSql('DROP TABLE earning_history');
+      await db.executeSql('ALTER TABLE earning_history_new RENAME TO earning_history');
+      await db.executeSql('CREATE UNIQUE INDEX IF NOT EXISTS idx_earning_history_server_id ON earning_history(server_id) WHERE server_id != 0');
+    },
   },
   {
     name: 'add_phone_address_to_users',

@@ -9,6 +9,8 @@ import { QUIZ_QUESTIONS } from '../../data/quizQuestions';
 import { saveSubmission, getTodaySubmission } from '../../db/competition';
 import { getCompetitionInfo, submitCompetitionQuiz } from '../../api/quizCompetitionApi';
 import useAdInterstitial from '../../components/ads/AdInterstitial';
+import AdBanner from '../../components/ads/AdBanner';
+import AdNative from '../../components/ads/AdNative';
 import { ADMOB_ENABLED } from '../../config/url';
 import { shuffleOptions } from '../../db/quizeContents';
 import useOnlineStatus from './useOnlineStatus';
@@ -85,7 +87,7 @@ export default function QuizCompetitionPlayScreen({ navigation }) {
 
   // Read by the bottom tabs, so a stray tab press doesn't discard a running quiz
   useEffect(() => {
-    navigation.setParams({ inProgress: playing });
+    navigation.setParams({ inProgress: playing, leaveWarning: 'এখন বের হলে অগ্রগতি হারিয়ে যাবে।' });
   }, [playing]);
 
   const closeAdGate = () => {
@@ -120,7 +122,7 @@ export default function QuizCompetitionPlayScreen({ navigation }) {
   const OPTION_LABELS = ['ক', 'খ', 'গ', 'ঘ'];
 
   const handleSelect = (optKey) => {
-    if (selected !== null) return;
+    if (submitting) return;
     setSelected(optKey);
   };
 
@@ -224,57 +226,49 @@ export default function QuizCompetitionPlayScreen({ navigation }) {
           {OPTIONS.map((opt, i) => {
             const val = q[opt];
             if (!val) return null;
+            // nothing says right or wrong while the competition is running
             const isSelected = selected === opt;
-            const isCorrect = val === q.answer;
-            let bg = colors.surface;
-            let border = colors.outlineVariant;
-            let textColor = colors.onSurface;
-
-            if (selected !== null) {
-              if (isSelected && isCorrect) { bg = '#F0FDF4'; border = '#22C55E'; textColor = '#16A34A'; }
-              else if (isSelected && !isCorrect) { bg = '#FEF2F2'; border = '#EF4444'; textColor = '#DC2626'; }
-              else if (isCorrect) { bg = '#F0FDF4'; border = '#22C55E'; textColor = '#16A34A'; }
-            } else if (isSelected) {
-              bg = `${colors.primary}18`; border = colors.primary;
-            }
+            const border = isSelected ? colors.primary : colors.outlineVariant;
 
             return (
               <TouchableOpacity
                 key={opt}
-                style={[s.optionRow, { backgroundColor: bg, borderColor: border }]}
+                style={[s.optionRow, { backgroundColor: isSelected ? `${colors.primary}18` : colors.surface, borderColor: border }]}
                 onPress={() => handleSelect(opt)}
-                activeOpacity={selected !== null ? 1 : 0.75}
+                activeOpacity={0.75}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: isSelected }}
               >
                 <View style={[s.optionLabel, { backgroundColor: border }]}>
                   <Text style={s.optionLabelText}>{OPTION_LABELS[i]}</Text>
                 </View>
-                <Text style={[s.optionText, { color: textColor }]}>{val}</Text>
-                {selected !== null && isCorrect && <MaterialIcons name="check-circle" size={20} color="#22C55E" />}
-                {selected !== null && isSelected && !isCorrect && <MaterialIcons name="cancel" size={20} color="#EF4444" />}
+                <Text style={[s.optionText, { color: colors.onSurface }]}>{val}</Text>
+                {isSelected && <MaterialIcons name="radio-button-checked" size={20} color={colors.primary} />}
               </TouchableOpacity>
             );
           })}
         </View>
 
         {/* Next / Submit */}
-        {selected !== null && (
-          <TouchableOpacity
-            style={[s.nextBtn, { backgroundColor: isLast ? '#22C55E' : colors.primary }]}
-            onPress={isLast ? handleSubmit : handleNext}
-            disabled={submitting}
-            activeOpacity={0.85}
-          >
-            {submitting
-              ? <ActivityIndicator color="#fff" />
-              : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Text style={s.nextBtnText}>{isLast ? 'জমা দিন' : 'পরবর্তী'}</Text>
-                  <MaterialIcons name={isLast ? 'check' : 'arrow-forward'} size={20} color="#fff" />
-                </View>
-              )}
-          </TouchableOpacity>
-        )}
+        <TouchableOpacity
+          style={[s.nextBtn, { backgroundColor: isLast ? '#22C55E' : colors.primary }, selected === null && s.nextBtnOff]}
+          onPress={isLast ? handleSubmit : handleNext}
+          disabled={selected === null || submitting}
+          activeOpacity={0.85}
+        >
+          {submitting
+            ? <ActivityIndicator color="#fff" />
+            : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Text style={s.nextBtnText}>{isLast ? 'জমা দিন' : 'পরবর্তী'}</Text>
+                <MaterialIcons name={isLast ? 'check' : 'arrow-forward'} size={20} color="#fff" />
+              </View>
+            )}
+        </TouchableOpacity>
+
+        <AdNative style={s.nativeAd} always />
       </ScrollView>
+      <AdBanner />
 
       <Modal visible={!online || !!adGate} transparent animationType="fade" onRequestClose={() => navigation.goBack()}>
         <View style={s.overlay}>
@@ -330,6 +324,8 @@ const styles = (colors) => StyleSheet.create({
 
   nextBtn: { borderRadius: 14, paddingVertical: 16, alignItems: 'center' },
   nextBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  nextBtnOff: { opacity: 0.4 },
+  nativeAd: { marginTop: 28 },
 
   overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center', padding: 28 },
   overlayCard: { alignSelf: 'stretch', borderRadius: 20, padding: 24, alignItems: 'center', gap: 12 },

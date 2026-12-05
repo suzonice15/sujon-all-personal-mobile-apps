@@ -1,5 +1,6 @@
 import axios from 'axios';
 import {api_url} from '../config/url';
+import { getLoggedInEmail } from '../db/session';
 
 // 🔥 Base Axios instance
 const client = axios.create({
@@ -11,6 +12,15 @@ const client = axios.create({
   },
 });
 
+
+// whatever sends the device id also says whose account it is
+client.interceptors.request.use(async (config) => {
+  if (config.data?.device_id && !config.data.email) {
+    const email = await getLoggedInEmail();
+    if (email) config.data = { ...config.data, email };
+  }
+  return config;
+});
 
 // ================================
 // 📩 RESPONSE INTERCEPTOR

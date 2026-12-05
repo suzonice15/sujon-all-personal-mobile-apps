@@ -15,7 +15,13 @@ function MenuButton({ icon, color, label, onPress }) {
   );
 }
 
-export default function ProductCompetitionScreen({ navigation }) {
+const INFO = {
+  leadership: 'পণ্য বিক্রি করুন। আপনার মোট অর্ডার আর বিক্রি করা রেফারেলের সংখ্যা মিলে Total Point হবে।',
+  monthly: 'এই মাসে যত বেশি পণ্য বিক্রি করবেন, তালিকায় তত উপরে থাকবেন। সবচেয়ে বেশি বিক্রয়কারীরা পুরস্কার পাবেন।',
+};
+
+export default function ProductCompetitionScreen({ route, navigation }) {
+  const type = route.params?.type || 'leadership';
   const { colors } = useTheme();
   const [showRules, setShowRules] = useState(false);
 
@@ -25,25 +31,17 @@ export default function ProductCompetitionScreen({ navigation }) {
         <View style={[s.infoCard, { backgroundColor: colors.surface }]}>
           <MaterialIcons name="info-outline" size={18} color={colors.primary} />
           <Text style={[s.infoText, { color: colors.onSurface }]}>
-            পণ্য বিক্রি করুন। আপনার মোট অর্ডার আর বিক্রি করা রেফারেলের সংখ্যা মিলে Total Point হবে।
+            {INFO[type]}
           </Text>
         </View>
-
-        <TouchableOpacity
-          style={[s.primary, { backgroundColor: colors.primary }]}
-          onPress={() => navigation.navigate('ProductList')}
-          activeOpacity={0.85}
-        >
-          <MaterialIcons name="storefront" size={22} color="#fff" />
-          <Text style={s.primaryText}>পণ্য বিক্রি করুন</Text>
-        </TouchableOpacity>
+ 
 
         <MenuButton icon="menu-book" color="#8B5CF6" label="নিয়ম ও পুরস্কার" onPress={() => setShowRules(true)} />
-        <MenuButton icon="emoji-events" color="#D97706" label="সবার র‍্যাঙ্কিং" onPress={() => navigation.navigate('ProductLeaderboard')} />
-        <MenuButton icon="history" color="#0D9488" label="আগের প্রতিযোগিতার ফলাফল" onPress={() => navigation.navigate('ProductHistory')} />
+        <MenuButton icon="emoji-events" color="#D97706" label="সবার র‍্যাঙ্কিং" onPress={() => navigation.navigate('ProductLeaderboard', { type })} />
+        <MenuButton icon="history" color="#0D9488" label="আগের প্রতিযোগিতার ফলাফল" onPress={() => navigation.navigate('ProductHistory', { type })} />
       </ScrollView>
       <AdBanner />
-      <CompetitionRulesModal visible={showRules} onClose={() => setShowRules(false)} fetchInfo={getProductCompetitionInfo} />
+      <CompetitionRulesModal visible={showRules} onClose={() => setShowRules(false)} fetchInfo={() => getProductCompetitionInfo(type)} />
     </SafeAreaView>
   );
 }

@@ -10,6 +10,7 @@ import { addWithdrawRecord } from '../../db/withdraw';
 import { addCoins } from '../../db/coins';
 import { addLocalNotification } from '../../db/notifications';
 import { getDeviceId } from '../../db/earnings';
+import { getLoggedInUser } from '../../db/auth';
 import { isOnline } from '../../utils/helper';
 import AdBanner from '../../components/ads/AdBanner';
 import AdNative from '../../components/ads/AdNative';
@@ -93,6 +94,14 @@ export default function MobileRechargeScreen({ navigation }) {
   const handleSubmit = async () => {
     try {
       if (submitting) return;
+      // the server finds the account by this email, so a login is a must
+      const user = await getLoggedInUser();
+      if (!user?.email) {
+        return Alert.alert('লগইন করুন', 'টাকা তুলতে আগে লগইন করতে হবে', [
+          { text: 'পরে', style: 'cancel' },
+          { text: 'লগইন', onPress: () => navigation.navigate('Profile', { screen: 'Login', initial: false }) },
+        ]);
+      }
       if (phoneNumber.trim().length < 11) return Alert.alert('ত্রুটি', 'সঠিক মোবাইল নম্বর দিন (১১ ডিজিট)');
       if (!selectedSim) return Alert.alert('ত্রুটি', 'সিম নির্বাচন করুন');
       if (!connectionType) return Alert.alert('ত্রুটি', 'প্রিপেইড/পোস্টপেইড নির্বাচন করুন');
@@ -111,6 +120,7 @@ export default function MobileRechargeScreen({ navigation }) {
         const res = await submitWithdrawRequest({
           device_id: deviceId,
           slug: apps_slug,
+          email: user.email,
           type: 'recharge',
           method: selectedSim,
           account: phoneNumber,

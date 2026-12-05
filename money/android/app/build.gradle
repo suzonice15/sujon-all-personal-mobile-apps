@@ -86,11 +86,7 @@ android {
     namespace "com.money"
     defaultConfig {
         // Keep the active ID first: the React Native CLI takes the first match, even in a comment
-        applicationId "com.money"
-        // applicationId "com.narioislam" // nari-o-islam
-        // applicationId "com.prophetsunnat"  // prophet sunnat
-        // applicationId "com.sixpoint"  // six point  
-        // applicationId "com.masturatjamat"  // masturat jamat
+        applicationId "com.income.money"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1

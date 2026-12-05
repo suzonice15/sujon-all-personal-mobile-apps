@@ -11,7 +11,7 @@ import { ADMOB_ENABLED, AD_UNIT_ID_NATIVE, AD_NATIVE_COOLDOWN } from '../../conf
 
 let lastNativeLoadAt = 0;
 
-export default function AdNative({ style }) {
+export default function AdNative({ style, always = false }) {
   const [nativeAd, setNativeAd] = useState(null);
   const [failed, setFailed] = useState(false);
   const adRef = useRef(null);
@@ -19,7 +19,7 @@ export default function AdNative({ style }) {
   useEffect(() => {
     if (!ADMOB_ENABLED) return;
     const now = Date.now();
-    if (now - lastNativeLoadAt < AD_NATIVE_COOLDOWN) return;
+    if (!always && now - lastNativeLoadAt < AD_NATIVE_COOLDOWN) return;
     lastNativeLoadAt = now;
     (async () => {
       try {

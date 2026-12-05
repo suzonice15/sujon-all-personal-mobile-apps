@@ -17,7 +17,6 @@ import AdBanner from '../../components/ads/AdBanner';
 import EarningBoxes from '../../components/home/EarningBoxes';
 import useEarnings from '../../hooks/useEarnings';
 import ReferralCodeCard from '../../components/profile/ReferralCodeCard';
-import TransferPasswordModal from '../../components/profile/TransferPasswordModal';
 
 export default function DashboardScreen({ navigation }) {
   const { colors } = useTheme();
@@ -34,7 +33,7 @@ export default function DashboardScreen({ navigation }) {
   const { refreshPoints } = usePoints();
   const { refreshCoins } = useCoins();
   const { summary } = useEarnings();
-  const { syncing, syncMsg, handleSync, transferMsg, passwordApps, passwordError, transferring, submitPassword, closePassword } = useSyncWithCooldown();
+  const { syncing, syncMsg, handleSync, transferMsg } = useSyncWithCooldown();
 
   useFocusEffect(useCallback(() => {
     setChecking(true);
@@ -144,6 +143,9 @@ export default function DashboardScreen({ navigation }) {
             <MaterialIcons name="chevron-right" size={18} color={colors.muted} />
           )}
         </TouchableOpacity>
+        <Text style={{ fontSize: 11, color: '#D97706', marginTop: 4, marginHorizontal: 8 }}>
+          সিঙ্ক করলে একই ইমেইলের অন্য অ্যাপের কয়েন এখানে চলে আসবে, তখন সেই অ্যাপ থেকে আর উইথড্র করা যাবে না।
+        </Text>
         {syncMsg && (
           <View style={{ paddingHorizontal: 4, marginTop: 4, marginLeft: 4 }}>
             <Text style={{ fontSize: 12, color: '#22C55E' }}>{syncMsg}</Text>
@@ -155,7 +157,6 @@ export default function DashboardScreen({ navigation }) {
             <Text style={{ fontSize: 12, color: '#D97706' }}>{transferMsg}</Text>
           </View>
         )}
-        <TransferPasswordModal apps={passwordApps} error={passwordError} busy={transferring} onSubmit={submitPassword} onClose={closePassword} />
 
         <TouchableOpacity style={s.referBtn} onPress={() => navigation.navigate('Referral')} activeOpacity={0.7}>
           <View style={{ width: 36, height: 36, borderRadius: 10, backgroundColor: '#4F46E515', justifyContent: 'center', alignItems: 'center' }}>

@@ -30,7 +30,7 @@ export default function QuizHistoryScreen({ navigation }) {
   return <HistoryView navigation={navigation} fetchHistory={getCompetitionHistory} boardRoute="QuizLeaderboard" />;
 }
 
-export function HistoryView({ navigation, fetchHistory, boardRoute }) {
+export function HistoryView({ navigation, fetchHistory, boardRoute, boardParams }) {
   const { colors } = useTheme();
   const [loading, setLoading] = useState(true);
   const [result, setResult] = useState(null);
@@ -75,7 +75,7 @@ export function HistoryView({ navigation, fetchHistory, boardRoute }) {
           <CompetitionBox
             item={item}
             accent={ACCENTS[index % ACCENTS.length]}
-            onPress={() => navigation.push(boardRoute, { competitionId: item.id })}
+            onPress={() => navigation.push(boardRoute, { ...boardParams, competitionId: item.id })}
           />
         )}
       />

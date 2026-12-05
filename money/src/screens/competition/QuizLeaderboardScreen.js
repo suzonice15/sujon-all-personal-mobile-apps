@@ -68,7 +68,7 @@ function Stat({ icon, color, label, value }) {
 }
 
 // Prize winners get a green card; everyone else a plain one
-function RankCard({ item, winning, score }) {
+function RankCard({ item, winning, score, noPoint }) {
   const { colors } = useTheme();
   const medal = item.sl <= 3 ? MEDALS[item.sl - 1] : null;
   return (
@@ -94,7 +94,7 @@ function RankCard({ item, winning, score }) {
         </View>
         <View style={s.chips}>
           <Stat icon={score.icon} color="#2563EB" label={score.label} value={item[score.key]} />
-          <Stat icon="group" color="#D97706" label="Point" value={item.point} />
+          {!noPoint && <Stat icon="group" color="#D97706" label="Point" value={item.point} />}
         </View>
       </View>
 
@@ -193,7 +193,7 @@ export function LeaderboardView({ board, competitionId }) {
         ListEmptyComponent={<Text style={[s.message, s.empty, { color: colors.onSurface }]}>{board.empty}</Text>}
         refreshing={loading}
         onRefresh={load}
-        renderItem={({ item }) => <RankCard score={board.score} item={item} winning={item.sl <= winnerCount} />}
+        renderItem={({ item }) => <RankCard score={board.score} noPoint={board.noPoint} item={item} winning={item.sl <= winnerCount} />}
       />
       <AdBanner />
     </SafeAreaView>

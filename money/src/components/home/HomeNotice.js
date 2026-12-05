@@ -14,7 +14,7 @@ const LINKS = {
   other_apps: ['OtherApps'],
 };
 
-const SHORT_LETTERS = 150;
+const SHORT_LETTERS = 100;
 
 // The first letters of a long text, cut between words so no word or vowel sign is broken
 const shorten = (letters) => {

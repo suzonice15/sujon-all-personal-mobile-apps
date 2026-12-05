@@ -40,10 +40,10 @@ const save = async (coins, points) => {
 };
 
 /**
- * Gives { status: 'login' } when there is no server login, else { status: 'done', coins, points,
- * needPassword: [app names], wrongPassword }. Throws without internet.
+ * Gives { status: 'login' } when there is no server login, else { status: 'done', coins, points }.
+ * The server matches the other apps' accounts by email. Throws without internet.
  */
-export const transferFromOtherApps = async (password) => {
+export const transferFromOtherApps = async () => {
   const { token } = await getServerSession();
   if (!token) return { status: 'login' };
   const config = { headers: { Authorization: `Bearer ${token}` } };
@@ -51,7 +51,7 @@ export const transferFromOtherApps = async (password) => {
 
   let res;
   try {
-    res = await api.post('/v1/transfer/fetch', { ...base, password: password || null }, config);
+    res = await api.post('/v1/transfer/fetch', base, config);
   } catch (error) {
     if (error?.response?.status === 401) return { status: 'login' };
     throw error;
@@ -68,5 +68,5 @@ export const transferFromOtherApps = async (password) => {
       point_ids: data.points.map((row) => row.id),
     }, config).catch((error) => console.log('Transfer confirm failed, next sync tries again:', error?.message));
   }
-  return { status: 'done', ...added, needPassword: data.need_password || [], wrongPassword: !!data.wrong_password };
+  return { status: 'done', ...added };
 };

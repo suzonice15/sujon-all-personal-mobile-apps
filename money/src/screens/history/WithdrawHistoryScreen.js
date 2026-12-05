@@ -8,6 +8,7 @@ import { getAllWithdrawRecords, updateWithdrawStatusByMatch, refundCoinsForRejec
 import { getMyWithdraws } from '../../api/homeApi';
 import { getMobileCoinRate } from '../../api/homeApi';
 import { getDeviceId } from '../../db/earnings';
+import { getLoggedInUser } from '../../db/auth';
 import { apps_slug } from '../../config/url';
 import { isOnline, toBn } from '../../utils/helper';
 import AdBanner from '../../components/ads/AdBanner';
@@ -87,8 +88,11 @@ export default function WithdrawHistoryScreen({ navigation }) {
     const online = await isOnline();
     if (!online) return;
     try {
+      // the server finds the requests by this email; without a login the saved list is shown as it is
+      const user = await getLoggedInUser();
+      if (!user?.email) return;
       const deviceId = await getDeviceId();
-      const res = await getMyWithdraws({ device_id: deviceId, slug: apps_slug });
+      const res = await getMyWithdraws({ device_id: deviceId, slug: apps_slug, email: user.email });
            if (res?.success && res?.data) {
         const serverRecords = res.data;
         let refundedAny = false;

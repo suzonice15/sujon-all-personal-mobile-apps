@@ -60,7 +60,7 @@ export const getEarnings = async () => {
   const deviceId = await getDeviceId();
   
   const [res] = await db.executeSql(
-    'SELECT * FROM earning_history WHERE device_id = ? ORDER BY id DESC',
+    'SELECT * FROM earning_history WHERE device_id = ? ORDER BY earned_at DESC, id DESC',
     [deviceId]
   );
   const rows = [];
@@ -108,7 +108,7 @@ export const getRecentEarnings = async (limit = 5) => {
   const db = await getDB();
   const deviceId = await getDeviceId();
   const [res] = await db.executeSql(
-    'SELECT * FROM earning_history WHERE device_id = ? ORDER BY id DESC LIMIT ?',
+    'SELECT * FROM earning_history WHERE device_id = ? ORDER BY earned_at DESC, id DESC LIMIT ?',
     [deviceId, limit]
   );
   const rows = [];

@@ -18,7 +18,7 @@ const transferText = (result) => {
   return parts.length ? `অন্য অ্যাপ থেকে ${parts.join(' ও ')} এসেছে` : '';
 };
 
-const FIVE_MINUTES = 5 * 60 * 1000;
+const SYNC_COOLDOWN = 2 * 60 * 1000;
 
 export default function useSyncWithCooldown() {
   const [syncing, setSyncing] = useState(false);
@@ -26,37 +26,13 @@ export default function useSyncWithCooldown() {
   const intervalRef = useRef(null);
   const { refreshCoins } = useCoins();
   const { refreshPoints } = usePoints();
-  // the apps whose password is wanted; null while nothing is asked
-  const [passwordApps, setPasswordApps] = useState(null);
-  const [passwordError, setPasswordError] = useState('');
-  const [transferring, setTransferring] = useState(false);
   const [transferMsg, setTransferMsg] = useState('');
 
-  const transfer = useCallback(async (password) => {
-    const result = await transferFromOtherApps(password);
+  const transfer = useCallback(async () => {
+    const result = await transferFromOtherApps();
     if (result.coins || result.points) await Promise.all([refreshCoins(), refreshPoints()]);
     setTransferMsg(transferText(result));
-    return result;
   }, [refreshCoins, refreshPoints]);
-
-  const submitPassword = useCallback(async (password) => {
-    setTransferring(true);
-    setPasswordError('');
-    try {
-      const result = await transfer(password);
-      if (result.wrongPassword) setPasswordError('পাসওয়ার্ড মেলেনি');
-      else setPasswordApps(result.needPassword?.length ? result.needPassword : null);
-    } catch (error) {
-      console.log('Transfer failed:', error?.message);
-      setPasswordError('আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন');
-    }
-    setTransferring(false);
-  }, [transfer]);
-
-  const closePassword = useCallback(() => {
-    setPasswordApps(null);
-    setPasswordError('');
-  }, []);
 
   const formatCooldown = (ms) => {
     const totalSec = Math.ceil(ms / 1000);
@@ -69,7 +45,7 @@ export default function useSyncWithCooldown() {
   const startCountdown = useCallback(async () => {
     const lastSync = await getLastSyncAt();
     const elapsed = Date.now() - lastSync;
-    const remaining = Math.max(0, FIVE_MINUTES - elapsed);
+    const remaining = Math.max(0, SYNC_COOLDOWN - elapsed);
 
     if (remaining <= 0) {
       setSyncMsg(null);
@@ -79,7 +55,7 @@ export default function useSyncWithCooldown() {
     if (intervalRef.current) clearInterval(intervalRef.current);
 
     const update = () => {
-      const left = Math.max(0, FIVE_MINUTES - (Date.now() - lastSync));
+      const left = Math.max(0, SYNC_COOLDOWN - (Date.now() - lastSync));
       if (left <= 0) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
@@ -103,7 +79,7 @@ export default function useSyncWithCooldown() {
   const handleSync = useCallback(async () => {
     const lastSync = await getLastSyncAt();
     const now = Date.now();
-    if (now - lastSync < FIVE_MINUTES) {
+    if (now - lastSync < SYNC_COOLDOWN) {
       startCountdown();
       return;
     }
@@ -152,8 +128,7 @@ export default function useSyncWithCooldown() {
     // after this app's own records are up: the other apps' coins come down
     setTransferMsg('');
     try {
-      const result = await transfer();
-      if (result.needPassword?.length) setPasswordApps(result.needPassword);
+      await transfer();
     } catch (error) {
       console.log('Transfer failed:', error?.message);
     }
@@ -171,5 +146,5 @@ export default function useSyncWithCooldown() {
     startCountdown();
   }, [startCountdown, transfer]);
 
-  return { syncing, syncMsg, handleSync, transferMsg, passwordApps, passwordError, transferring, submitPassword, closePassword };
+  return { syncing, syncMsg, handleSync, transferMsg };
 }
